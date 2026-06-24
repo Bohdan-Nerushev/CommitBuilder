@@ -1,0 +1,115 @@
+from typing import Any
+
+from commit_builder.application.dto.create_request import CreateCommitNameRequest
+from commit_builder.application.dto.llm_response_dto import LLMResponseDTO
+from commit_builder.domain.entities.prompt import Prompt
+from commit_builder.domain.entities.provider import Provider
+from commit_builder.domain.exceptions import (
+    GitRepositoryNotFoundError,
+    PromptNotFoundError,
+    ProviderNotFoundError,
+)
+from commit_builder.domain.ports.config_port import ConfigPort
+from commit_builder.domain.ports.git_port import GitPort
+from commit_builder.domain.ports.llm_port import LLMPort
+from commit_builder.domain.ports.prompt_port import PromptPort
+from commit_builder.domain.value_objects.llm_request import LLMRequest
+
+
+class CreateCommitNameUseCase:
+    def __init__(
+        self,
+        git_port: GitPort,
+        llm_port: LLMPort,
+        prompt_port: PromptPort,
+        config_port: ConfigPort,
+    ) -> None:
+        self._git_port = git_port
+        self._llm_port = llm_port
+        self._prompt_port = prompt_port
+        self._config_port = config_port
+
+    def execute(self, request: CreateCommitNameRequest) -> LLMResponseDTO:
+        if not self._git_port.is_git_repository():
+            raise GitRepositoryNotFoundError("Not a git repository")
+
+        config = self._config_port.load()
+        provider = self._get_provider(config, request.ai_override)
+
+        prompt_name = request.prompt_override or config.get(
+            "prompts", {}
+        ).get("default_commit", "commit_naming")
+        prompt = self._get_prompt(prompt_name)
+
+        changes = self._git_port.get_changes()
+        user_message = (
+            f"Status:\n{changes.status}\n\n"
+            f"Diff:\n{changes.diff}\n\n"
+            f"Staged Diff:\n{changes.staged_diff}"
+        )
+
+        llm_request = LLMRequest(
+            provider=provider,
+            system_prompt=prompt.content,
+            user_message=user_message,
+            user_description=request.user_description,
+        )
+
+        res = self._llm_port.send_request(llm_request)
+        tokens = res.tokens_used
+        duration = res.duration_ms
+        content = res.content
+
+        if request.with_review:
+            from commit_builder.application.use_cases.review_code import (
+                ReviewCodeUseCase,
+            )
+
+            review_use_case = ReviewCodeUseCase(
+                git_port=self._git_port,
+                llm_port=self._llm_port,
+                prompt_port=self._prompt_port,
+                config_port=self._config_port,
+            )
+            review_res = review_use_case.execute(request)
+            content = f"{content}\n\n=== Code Review ===\n{review_res.content}"
+            if tokens is not None and review_res.tokens_used is not None:
+                tokens += review_res.tokens_used
+            elif review_res.tokens_used is not None:
+                tokens = review_res.tokens_used
+            duration += review_res.duration_ms
+
+        return LLMResponseDTO(
+            content=content,
+            model_used=provider.model,
+            prompt_used=prompt.name,
+            tokens_used=tokens,
+            duration_ms=duration,
+        )
+
+    def _get_provider(
+        self, config: dict[str, Any], ai_override: str | None
+    ) -> Provider:
+        provider_name = ai_override or config.get("general", {}).get(
+            "default_provider"
+        )
+        if not provider_name:
+            raise ProviderNotFoundError("Default provider not set")
+
+        providers = config.get("providers", {})
+        if provider_name not in providers:
+            raise ProviderNotFoundError(f"Provider '{provider_name}' not found")
+
+        prov_data = providers[provider_name]
+        return Provider(
+            name=provider_name,
+            model=prov_data.get("model", ""),
+            key_ref=prov_data.get("key_ref", ""),
+            is_default=prov_data.get("is_default", False),
+        )
+
+    def _get_prompt(self, name: str) -> Prompt:
+        prompt = self._prompt_port.find_by_name(name)
+        if not prompt:
+            raise PromptNotFoundError(f"Prompt '{name}' not found")
+        return prompt
