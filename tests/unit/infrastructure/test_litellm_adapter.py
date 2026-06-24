@@ -68,3 +68,28 @@ def test_litellm_adapter_validation_guard() -> None:
         ValueError, match="User message exceeds maximum allowed length"
     ):
         adapter.send_request(request)
+
+
+def test_send_request_on_timeout_raises_llm_timeout_error(mocker) -> None:
+    from litellm.exceptions import Timeout
+
+    from commit_builder.domain.exceptions import LLMTimeoutError
+
+    mocker.patch(
+        "litellm.completion",
+        side_effect=Timeout(
+            model="gpt-4", llm_provider="openai", message="Request timed out"
+        ),
+    )
+
+    provider = Provider(name="openai", model="openai/gpt-4o", key_ref="openai")
+    request = LLMRequest(
+        provider=provider,
+        system_prompt="System prompt",
+        user_message="git diff",
+        user_description="Desc",
+    )
+    adapter = LiteLLMAdapter(secret_port=MockSecretPort())
+
+    with pytest.raises(LLMTimeoutError, match="LLM request timed out"):
+        adapter.send_request(request)

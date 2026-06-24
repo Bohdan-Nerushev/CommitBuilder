@@ -71,6 +71,45 @@ def test_create_commit_name_success(mocker) -> None:
     git_port.get_changes.assert_called_once()
 
 
+def test_execute_with_empty_git_changes_still_succeeds(mocker) -> None:
+    git_port = mocker.Mock(spec=GitPort)
+    llm_port = mocker.Mock(spec=LLMPort)
+    prompt_port = mocker.Mock(spec=PromptPort)
+    config_port = mocker.Mock(spec=ConfigPort)
+
+    git_port.is_git_repository.return_value = True
+    git_port.get_changes.return_value = GitChange(
+        status="", diff="", staged_diff=""
+    )
+
+    config_port.load.return_value = {
+        "general": {"default_provider": "openai"},
+        "providers": {
+            "openai": {"model": "gpt-4", "key_ref": "secret/openai"}
+        },
+        "prompts": {"default_commit": "commit_naming"},
+    }
+
+    prompt_port.find_by_name.return_value = Prompt(
+        name="commit_naming", content="System Prompt Content", prompt_type=PromptType.COMMIT_NAME
+    )
+
+    llm_port.send_request.return_value = LLMResponse(
+        content="feat: initial commit",
+        model_used="gpt-4",
+        prompt_used="commit_naming",
+        tokens_used=5,
+        duration_ms=80,
+    )
+
+    use_case = CreateCommitNameUseCase(git_port, llm_port, prompt_port, config_port)
+    req = CreateCommitNameRequest()
+    res = use_case.execute(req)
+
+    assert res.content == "feat: initial commit"
+    assert res.model_used == "gpt-4"
+
+
 def test_create_commit_name_not_git_repo(mocker) -> None:
     git_port = mocker.Mock(spec=GitPort)
     llm_port = mocker.Mock(spec=LLMPort)

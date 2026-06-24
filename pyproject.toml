@@ -34,3 +34,11 @@ mypy = "^1.14"
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.mypy]
+python_version = "3.13"
+explicit_package_bases = true
+mypy_path = "src"
+warn_unused_configs = true
+disallow_untyped_defs = true
+
