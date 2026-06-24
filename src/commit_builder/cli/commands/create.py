@@ -46,7 +46,7 @@ def create_name(
         print_error("Not a git repository")
         raise typer.Exit(code=1)
 
-    user_desc = input_with_timeout("Опишіть мету змін (необов'язково): ", 7.0)
+    user_desc = input_with_timeout("Describe the purpose of the changes (optional): ", 7.0)
 
     llm_port = factory.create_llm_port()
     prompt_port = factory.create_prompt_port()

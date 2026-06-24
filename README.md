@@ -55,6 +55,37 @@ This script:
 
 ---
 
+## Quick Start Tutorial
+
+Follow these three simple steps to start using CommitBuilder:
+
+### Step 1: Configure your AI Provider
+Set up your LLM provider. For example, to configure Google Gemini 3.1 Flash-Lite:
+```bash
+# If running locally using Poetry:
+poetry run cb provider add --name gemini --model gemini/gemini-3.1-flash-lite --key "YOUR_GEMINI_API_KEY" --default
+
+# Or globally (if installed):
+cb provider add --name gemini --model gemini/gemini-3.1-flash-lite --key "YOUR_GEMINI_API_KEY" --default
+```
+*(Replace `YOUR_GEMINI_API_KEY` with your actual Google AI Studio API key)*
+
+### Step 2: Generate your first commit name
+Make changes in your git repository, stage them, and run the assistant:
+```bash
+git add .
+poetry run cb create name
+```
+You will be prompted to enter an optional description (with a 7-second timeout). The AI will generate a Conventional Commit name based on your changes.
+
+### Step 3: Run an automated code review
+To analyze your staged changes for potential bugs and security issues before creating a commit, run:
+```bash
+poetry run cb create name --review
+```
+
+---
+
 ## Usage Guide
 
 CommitBuilder registers two global commands: `commit-builder` and its short alias `cb`.

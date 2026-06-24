@@ -3,7 +3,7 @@ set -euo pipefail
 
 APP_NAME="commit-builder"
 INSTALL_DIR="/opt/commit-builder"
-PYTHON_MIN="3.13"
+PYTHON_MIN="3.12"
 REPO_URL="https://gitlab.example.com/team/commit-builder.git"
 CONFIG_DIR="$HOME/.config/commit-builder"
 LOG_DIR="$HOME/.local/share/commit-builder/logs"
@@ -19,7 +19,7 @@ check_python() {
     local major minor
     major=$(echo "$version" | cut -d. -f1)
     minor=$(echo "$version" | cut -d. -f2)
-    if [ "$major" -lt 3 ] || { [ "$major" -eq 3 ] && [ "$minor" -lt 13 ]; }; then
+    if [ "$major" -lt 3 ] || { [ "$major" -eq 3 ] && [ "$minor" -lt 12 ]; }; then
         echo "Error: Python $PYTHON_MIN+ is required. Found $version." >&2
         exit 1
     fi
