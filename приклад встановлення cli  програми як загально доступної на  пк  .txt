@@ -1,0 +1,90 @@
+============
+1. Підготовка структури каталогів
+Створюємо директорію застосунку:
+sudo mkdir -p /opt/mycli
+sudo chown $USER:$USER /opt/mycli
+Структура після встановлення:
+/opt/mycli/
+├── bin/
+│ └── mycli
+├── src/
+│ └── ...
+├── config/
+│ └── application.yml
+├── logs/
+├── plugins/
+├── venv/
+├── .git/
+└── requirements.txt
+2. Клонування репозиторію
+Переходимо в /opt
+cd /opt
+Клонуємо проєкт:
+git clone https://git.example.com/team/mycli.git
+або
+git clone git@git.example.com:team/mycli.git
+Отримаємо:
+/opt/mycli/
+├── src/
+├── requirements.txt
+├── README.md
+└── ...
+3. Створення Virtual Environment
+Ніколи не встановлюємо залежності глобально.
+Створюємо venv:
+cd /opt/mycli
+python3 -m venv venv
+Отримаємо:
+/opt/mycli/
+├── venv/
+│ ├── bin/
+│ ├── lib/
+│ └── ...
+4. Встановлення залежностей
+Активуємо середовище:
+source venv/bin/activate
+Встановлюємо залежності:
+pip install -r requirements.txt
+Оновлюємо pip:
+pip install --upgrade pip
+Перевіряємо:
+pip list
+5. Створення launcher script
+Створимо каталог:
+mkdir -p /opt/mycli/bin
+Створимо файл:
+nano /opt/mycli/bin/mycli
+Вміст:
+#!/bin/bash
+APP_HOME="/opt/mycli"
+exec "$APP_HOME/venv/bin/python" \
+"$APP_HOME/src/main.py" \
+"$@"
+6. Робимо launcher executable
+chmod +x /opt/mycli/bin/mycli
+Перевірка:
+/opt/mycli/bin/mycli --help
+7. Створення глобальної команди
+Створюємо symlink:
+sudo ln -s /opt/mycli/bin/mycli /usr/local/bin/mycli
+Перевірка:
+which mycli
+Очікуваний результат:
+/usr/local/bin/mycli
+Тепер команда доступна звідусіль:
+cd /tmp
+mycli
+cd /home/user
+mycli
+cd /
+mycli
+8. Передача аргументів
+Завдяки:
+"$@"
+усі аргументи передаються програмі.
+Наприклад:
+mycli import file.csv
+фактично виконає:
+python src/main.py import file.csv
+потрібно також передбачити механізм оновлення програми до певної весії що є на gitlab репозиторії -
+
