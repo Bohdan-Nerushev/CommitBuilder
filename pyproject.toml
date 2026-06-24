@@ -1,0 +1,36 @@
+[tool.poetry]
+name = "commit-builder"
+version = "0.1.0"
+description = "AI-powered CLI for commit naming and code review"
+authors = []
+packages = [{include = "commit_builder", from = "src"}]
+
+[tool.poetry.scripts]
+commit-builder = "commit_builder.__main__:app"
+cb = "commit_builder.__main__:app"
+
+[tool.poetry.dependencies]
+python = "^3.13"
+typer = "^0.15"
+rich = "^13.9"
+litellm = "^1.83"
+keyring = "^25.6"
+secretstorage = "^3.3"
+tomli-w = "^1.1"
+pydantic = "^2.11"
+pydantic-settings = "^2.8"
+structlog = "^24.3"
+cryptography = "^42.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3"
+pytest-asyncio = "^0.24"
+pytest-mock = "^3.14"
+pytest-cov = "^6.0"
+respx = "^0.22"
+ruff = "^0.9"
+mypy = "^1.14"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
