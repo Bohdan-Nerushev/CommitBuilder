@@ -1,0 +1,9 @@
+from typing import Protocol
+
+from commit_builder.domain.value_objects.git_change import GitChange
+
+
+class GitPort(Protocol):
+    def get_changes(self) -> GitChange: ...
+    def get_diff_between_commits(self, hash1: str, hash2: str) -> str: ...
+    def is_git_repository(self) -> bool: ...
