@@ -8,10 +8,14 @@ from commit_builder.infrastructure.adapters.subprocess_git_adapter import (
 from commit_builder.infrastructure.adapters.toml_config_adapter import (
     TomlConfigAdapter,
 )
+from commit_builder.infrastructure.adapters.toml_prompt_adapter import (
+    TomlPromptAdapter,
+)
 
 __all__ = [
     "FernetSecretAdapter",
     "KeyringAdapter",
     "SubprocessGitAdapter",
     "TomlConfigAdapter",
+    "TomlPromptAdapter",
 ]
