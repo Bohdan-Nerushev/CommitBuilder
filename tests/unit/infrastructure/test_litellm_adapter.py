@@ -1,0 +1,70 @@
+import pytest
+import respx
+from httpx import Response
+
+from commit_builder.domain.entities.provider import Provider
+from commit_builder.domain.value_objects.llm_request import LLMRequest
+from commit_builder.infrastructure.adapters.litellm_adapter import LiteLLMAdapter
+
+
+class MockSecretPort:
+    def retrieve(self, service: str, key: str) -> str | None:
+        return "mock-key"
+
+    def store(self, service: str, key: str, value: str) -> None:
+        pass
+
+    def delete(self, service: str, key: str) -> None:
+        pass
+
+
+@respx.mock
+def test_litellm_adapter_send_request() -> None:
+    route = respx.post("https://api.openai.com/v1/chat/completions").mock(
+        return_value=Response(
+            status_code=200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "feat(core): add awesome feature",
+                        }
+                    }
+                ],
+                "usage": {"total_tokens": 15},
+            },
+        )
+    )
+
+    provider = Provider(name="openai", model="openai/gpt-4o", key_ref="openai")
+    request = LLMRequest(
+        provider=provider,
+        system_prompt="System prompt",
+        user_message="git diff data",
+        user_description="Short desc",
+    )
+
+    adapter = LiteLLMAdapter(secret_port=MockSecretPort())
+    response = adapter.send_request(request)
+
+    assert response.content == "feat(core): add awesome feature"
+    assert response.model_used == "openai/gpt-4o"
+    assert response.tokens_used == 15
+    assert response.duration_ms >= 0
+    assert route.called
+
+
+def test_litellm_adapter_validation_guard() -> None:
+    provider = Provider(name="openai", model="openai/gpt-4o", key_ref="openai")
+    request = LLMRequest(
+        provider=provider,
+        system_prompt="System prompt",
+        user_message="a" * 10001,
+        user_description="Desc",
+    )
+    adapter = LiteLLMAdapter(secret_port=MockSecretPort())
+    with pytest.raises(
+        ValueError, match="User message exceeds maximum allowed length"
+    ):
+        adapter.send_request(request)
