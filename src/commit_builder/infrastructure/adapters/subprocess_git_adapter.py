@@ -1,0 +1,66 @@
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from commit_builder.domain.exceptions import GitRepositoryNotFoundError
+from commit_builder.domain.ports.git_port import GitPort
+from commit_builder.domain.value_objects.git_change import GitChange
+
+_COMMIT_HASH_RE = re.compile(r"^[0-9a-f]{7,40}$", re.IGNORECASE)
+
+
+class SubprocessGitAdapter:
+    def __init__(self, working_dir: Path | None = None) -> None:
+        self._cwd = working_dir or Path.cwd()
+        self._git_path = shutil.which("git") or "git"
+
+    def _run(self, *args: str) -> str:
+        result = subprocess.run(  # noqa: S603
+            [self._git_path, *args],
+            capture_output=True,
+            text=True,
+            cwd=self._cwd,
+        )
+        return result.stdout.strip()
+
+    def is_git_repository(self) -> bool:
+        result = subprocess.run(  # noqa: S603
+            [self._git_path, "rev-parse", "--is-inside-work-tree"],
+            capture_output=True,
+            text=True,
+            cwd=self._cwd,
+        )
+        return result.returncode == 0
+
+
+    def get_changes(self) -> GitChange:
+        if not self.is_git_repository():
+            raise GitRepositoryNotFoundError(
+                f"Not a git repository: {self._cwd}"
+            )
+        status = self._run("status", "--short")
+        diff = self._run("diff")
+        staged_diff = self._run("diff", "--staged")
+        changed_files = [
+            line.strip().split()[-1]
+            for line in status.splitlines()
+            if line.strip()
+        ]
+        return GitChange(
+            status=status,
+            diff=diff,
+            staged_diff=staged_diff,
+            files_changed=tuple(changed_files),
+        )
+
+    def get_diff_between_commits(self, hash1: str, hash2: str) -> str:
+        if not _COMMIT_HASH_RE.match(hash1) or not _COMMIT_HASH_RE.match(hash2):
+            raise ValueError(
+                f"Invalid commit hash format: {hash1!r} or {hash2!r}"
+            )
+        return self._run("diff", hash1, hash2)
+
+
+# Ensure protocol compliance
+_git_port_compliance: GitPort = SubprocessGitAdapter()
