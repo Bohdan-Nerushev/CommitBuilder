@@ -19,7 +19,7 @@ class TomlPromptAdapter:
         user_dir: Path | None = None,
     ) -> None:
         self._system_dir = system_dir or (
-            Path(__file__).parent.parent.parent / "prompts"
+            Path(__file__).parent.parent.parent / "default_prompts"
         )
         self._user_dir = user_dir or PROMPTS_DIR
 
