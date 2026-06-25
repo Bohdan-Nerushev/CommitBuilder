@@ -9,6 +9,8 @@ from commit_builder.infrastructure.adapters.litellm_adapter import LiteLLMAdapte
 
 class MockSecretPort:
     def retrieve(self, service: str, key: str) -> str | None:
+        assert service == "commit-builder"
+        assert key in ("openai", "claude")
         return "mock-key"
 
     def store(self, service: str, key: str, value: str) -> None:

@@ -108,6 +108,26 @@ def test_provider_service_remove_success(mocker) -> None:
     mock_config_port.save.assert_called_once()
 
 
+def test_provider_service_remove_success_no_delete_key(mocker) -> None:
+    mock_config_port = mocker.Mock(spec=ConfigPort)
+    mock_secret_port = mocker.Mock(spec=SecretPort)
+    mock_config_port.load.return_value = {
+        "general": {"default_provider": "openai"},
+        "providers": {
+            "openai": {
+                "model": "gpt-4o",
+                "key_ref": "commit-builder/openai",
+                "is_default": True,
+            }
+        }
+    }
+    service = ProviderService(mock_config_port, mock_secret_port)
+
+    service.remove("openai", delete_key=False)
+    mock_secret_port.delete.assert_not_called()
+    mock_config_port.save.assert_called_once()
+
+
 def test_provider_service_remove_not_found(mocker) -> None:
     mock_config_port = mocker.Mock(spec=ConfigPort)
     mock_secret_port = mocker.Mock(spec=SecretPort)

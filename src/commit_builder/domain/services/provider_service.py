@@ -35,14 +35,15 @@ class ProviderService:
         self._config_port.save(config)
         return Provider(name=name, model=model, key_ref=key_ref, is_default=is_default)
 
-    def remove(self, name: str) -> None:
+    def remove(self, name: str, delete_key: bool = True) -> None:
         config = self._config_port.load()
         providers_dict = config.get("providers", {})
         if name not in providers_dict:
             raise ProviderNotFoundError(f"Provider '{name}' not found")
 
         del providers_dict[name]
-        self._secret_port.delete("commit-builder", name)
+        if delete_key:
+            self._secret_port.delete("commit-builder", name)
 
         self._handle_removed_default(config, name)
         self._config_port.save(config)

@@ -5,7 +5,23 @@ dist/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
-htmlcov/
 *.log
+**/*.log
 secrets.enc
 .env
+
+# Test coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# IDEs and editors
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db

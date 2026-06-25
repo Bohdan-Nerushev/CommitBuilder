@@ -42,11 +42,16 @@ class ReviewCodeUseCase:
         prompt = self._get_prompt(prompt_name)
 
         changes = self._git_port.get_changes()
-        user_message = (
-            f"Status:\n{changes.status}\n\n"
-            f"Diff:\n{changes.diff}\n\n"
-            f"Staged Diff:\n{changes.staged_diff}"
-        )
+        if changes.staged_diff.strip():
+            user_message = (
+                f"Status:\n{changes.status}\n\n"
+                f"Staged Diff:\n{changes.staged_diff}"
+            )
+        else:
+            user_message = (
+                f"Status:\n{changes.status}\n\n"
+                f"Diff:\n{changes.diff}"
+            )
 
         llm_request = LLMRequest(
             provider=provider,

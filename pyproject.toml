@@ -43,3 +43,7 @@ mypy_path = "src"
 warn_unused_configs = true
 disallow_untyped_defs = true
 
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+

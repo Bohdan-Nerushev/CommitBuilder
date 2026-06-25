@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from typer.testing import CliRunner
 
 from commit_builder.cli.app import app
@@ -272,3 +274,158 @@ def test_cli_prompt_workflow(mocker) -> None:
     res_run = runner.invoke(app, ["prompt", "run", "Help me code"])
     assert res_run.exit_code == 0
     assert "AI output" in res_run.output
+
+
+def test_cli_update_full(mocker) -> None:
+    mocker.patch(
+        "commit_builder.cli.commands.update._get_install_dir",
+        return_value=Path("/opt/commit-builder")
+    )
+    
+    mock_updater = mocker.patch("commit_builder.cli.commands.update.AppUpdater")
+    instance = mock_updater.return_value
+    
+    res = runner.invoke(app, ["update", "v0.2.0"])
+    
+    assert res.exit_code == 0
+    instance.backup_config.assert_called_once()
+    instance.check_git_repository.assert_called_once()
+    instance.fetch_tags.assert_called_once()
+    instance.checkout_target.assert_called_once_with("v0.2.0")
+    instance.pull_if_needed.assert_called_once_with("v0.2.0")
+    instance.install_dependencies.assert_called_once()
+    instance.run_migrations.assert_called_once()
+    instance.verify_version.assert_called_once()
+    assert "successfully updated to v0.2.0" in res.output
+
+
+def test_cli_update_full_latest(mocker) -> None:
+    mocker.patch(
+        "commit_builder.cli.commands.update._get_install_dir",
+        return_value=Path("/opt/commit-builder")
+    )
+    
+    mock_updater = mocker.patch("commit_builder.cli.commands.update.AppUpdater")
+    instance = mock_updater.return_value
+    instance.resolve_latest_tag.return_value = "v1.0.0"
+    
+    res = runner.invoke(app, ["update", "--latest"])
+    
+    assert res.exit_code == 0
+    instance.backup_config.assert_called_once()
+    instance.check_git_repository.assert_called_once()
+    instance.fetch_tags.assert_called_once()
+    instance.resolve_latest_tag.assert_called_once()
+    instance.checkout_target.assert_called_once_with("v1.0.0")
+    instance.pull_if_needed.assert_called_once_with("v1.0.0")
+    instance.install_dependencies.assert_called_once()
+    instance.run_migrations.assert_called_once()
+    instance.verify_version.assert_called_once()
+    assert "successfully updated to v1.0.0" in res.output
+
+
+def test_cli_uninstall_aborted(mocker) -> None:
+    mock_confirm = mocker.patch("typer.confirm", return_value=False)
+    
+    res = runner.invoke(app, ["uninstall"])
+    
+    assert res.exit_code == 0
+    assert "Aborted" in res.output
+    mock_confirm.assert_called_once_with("Are you sure you want to uninstall CommitBuilder?")
+
+
+def test_cli_uninstall_success(mocker) -> None:
+    mocker.patch("typer.confirm", return_value=True)
+    mocker.patch(
+        "commit_builder.cli.commands.uninstall._get_install_dir",
+        return_value=Path("/opt/commit-builder")
+    )
+    
+    mock_uninstaller = mocker.patch("commit_builder.cli.commands.uninstall.AppUninstaller")
+    instance = mock_uninstaller.return_value
+    
+    res = runner.invoke(app, ["uninstall"])
+    
+    assert res.exit_code == 0
+    instance.remove_keys.assert_called_once()
+    instance.remove_symlinks.assert_called_once()
+    instance.remove_install_dir.assert_called_once()
+    instance.remove_config_dir.assert_called_once()
+    instance.remove_logs_dir.assert_called_once()
+    assert "successfully uninstalled" in res.output
+
+
+def test_cli_provider_remove_with_key_deletion(mocker) -> None:
+    mock_confirm = mocker.patch("typer.confirm", return_value=True)
+    mock_use_case = mocker.patch("commit_builder.cli.commands.provider.ManageProviderUseCase")
+    instance = mock_use_case.return_value
+    
+    res = runner.invoke(app, ["provider", "remove", "--name", "openai"])
+    
+    assert res.exit_code == 0
+    mock_confirm.assert_called_once_with("Do you want to delete the API key?")
+    called_req = instance.execute.call_args[0][0]
+    assert called_req.action == "remove"
+    assert called_req.name == "openai"
+    assert called_req.delete_key is True
+    assert "removed successfully" in res.output
+
+
+def test_cli_provider_remove_no_key_deletion(mocker) -> None:
+    mock_confirm = mocker.patch("typer.confirm", return_value=False)
+    mock_use_case = mocker.patch("commit_builder.cli.commands.provider.ManageProviderUseCase")
+    instance = mock_use_case.return_value
+    
+    res = runner.invoke(app, ["provider", "remove", "--name", "openai"])
+    
+    assert res.exit_code == 0
+    mock_confirm.assert_called_once_with("Do you want to delete the API key?")
+    called_req = instance.execute.call_args[0][0]
+    assert called_req.action == "remove"
+    assert called_req.name == "openai"
+    assert called_req.delete_key is False
+    assert "removed successfully" in res.output
+
+
+def test_cli_provider_update(mocker) -> None:
+    config_port = mocker.Mock(spec=ConfigPort)
+    config_port.load.return_value = {
+        "general": {"default_provider": "openai"},
+        "providers": {
+            "openai": {
+                "model": "gpt-4",
+                "key_ref": "commit-builder/openai",
+                "is_default": True,
+            }
+        },
+    }
+    secret_port = mocker.Mock(spec=SecretPort)
+
+    mocker.patch.object(
+        AdapterFactory, "create_config_port", return_value=config_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_secret_port", return_value=secret_port
+    )
+
+    res_update = runner.invoke(
+        app,
+        [
+            "provider",
+            "update",
+            "--name",
+            "openai",
+            "--model",
+            "gpt-4o-mini",
+            "--key",
+            "newkey123",
+        ],
+    )
+    assert res_update.exit_code == 0
+    assert "Provider 'openai' updated successfully" in res_update.output
+    secret_port.store.assert_called_once_with(
+        "commit-builder", "openai", "newkey123"
+    )
+    config_port.save.assert_called()
+
+

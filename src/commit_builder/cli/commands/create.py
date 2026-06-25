@@ -1,5 +1,7 @@
 import select
 import sys
+import termios
+import time
 
 import typer
 
@@ -13,16 +15,80 @@ from commit_builder.infrastructure.factories import AdapterFactory
 app = typer.Typer(help="Generate commit naming and options")
 
 
-def input_with_timeout(prompt: str, timeout: float = 7.0) -> str | None:
+def input_with_timeout(prompt: str, timeout: float = 10.0) -> str | None:
     print(prompt, end="", flush=True)
     try:
-        rlist, _, _ = select.select([sys.stdin], [], [], timeout)
-        if rlist:
+        fd = sys.stdin.fileno()
+        old_settings = termios.tcgetattr(fd)
+    except (termios.error, OSError, AttributeError, ValueError):
+        # Fallback when stdin is not a TTY (e.g. in non-interactive tests/environments)
+        try:
+            rlist, _, _ = select.select([sys.stdin], [], [], timeout)
+            if rlist:
+                return sys.stdin.readline().strip()
+        except (OSError, ValueError, AttributeError):
             return sys.stdin.readline().strip()
-    except (OSError, ValueError, AttributeError):
-        return sys.stdin.readline().strip()
-    print("\nTimeout reached. Proceeding...")
-    return None
+        print("\nTimeout reached. Proceeding...")
+        return None
+
+    try:
+        # Disable canonical mode (ICANON) and echo (ECHO)
+        new_settings = termios.tcgetattr(fd)
+        new_settings[3] = new_settings[3] & ~termios.ICANON & ~termios.ECHO
+        termios.tcsetattr(fd, termios.TCSADRAIN, new_settings)
+
+        input_buffer: list[str] = []
+        start_time = time.time()
+        has_typed = False
+
+        while True:
+            if not has_typed:
+                elapsed = time.time() - start_time
+                remaining = timeout - elapsed
+                if remaining <= 0:
+                    print("\nTimeout reached. Proceeding...")
+                    return None
+            else:
+                remaining = None
+
+            rlist, _, _ = select.select([sys.stdin], [], [], remaining if remaining is not None else 0.1)
+
+            if rlist:
+                char = sys.stdin.read(1)
+                if not char:
+                    break
+
+                # Enter key
+                if char in ("\n", "\r"):
+                    sys.stdout.write("\n")
+                    sys.stdout.flush()
+                    break
+
+                # Backspace
+                elif char in ("\x7f", "\x08"):
+                    if input_buffer:
+                        input_buffer.pop()
+                        sys.stdout.write("\b \b")
+                        sys.stdout.flush()
+
+                # Ignore other control/escape sequences
+                elif ord(char) < 32 and char not in ("\t",):
+                    continue
+
+                else:
+                    input_buffer.append(char)
+                    sys.stdout.write(char)
+                    sys.stdout.flush()
+                    has_typed = True
+
+    finally:
+        try:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        except (termios.error, OSError):
+            pass
+
+    val = "".join(input_buffer).strip()
+    return val if val else None
 
 
 @app.command(name="name")
@@ -46,7 +112,7 @@ def create_name(
         print_error("Not a git repository")
         raise typer.Exit(code=1)
 
-    user_desc = input_with_timeout("Describe the purpose of the changes (optional): ", 7.0)
+    user_desc = input_with_timeout("Describe the purpose of the changes (optional): ", 10.0)
 
     llm_port = factory.create_llm_port()
     prompt_port = factory.create_prompt_port()

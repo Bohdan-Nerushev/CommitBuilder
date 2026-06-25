@@ -26,7 +26,7 @@ class LiteLLMAdapter:
             )
 
         api_key = self._secret_port.retrieve(
-            request.provider.name, "api_key"
+            "commit-builder", request.provider.name
         )
         messages = self._build_messages(request)
         start = time.monotonic()

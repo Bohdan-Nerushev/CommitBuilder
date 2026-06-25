@@ -63,11 +63,12 @@ def remove_provider(
     name: str = typer.Option(..., help="Provider name to remove")
 ) -> None:
     factory = AdapterFactory()
+    delete_key = typer.confirm("Do you want to delete the API key?")
     use_case = ManageProviderUseCase(
         config_port=factory.create_config_port(),
         secret_port=factory.create_secret_port(),
     )
-    req = ManageProviderRequest(action="remove", name=name)
+    req = ManageProviderRequest(action="remove", name=name, delete_key=delete_key)
     try:
         use_case.execute(req)
         typer.echo(f"Provider '{name}' removed successfully.")

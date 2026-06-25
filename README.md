@@ -1,188 +1,540 @@
 # CommitBuilder
 
-[![Python Version](https://img.shields.io/badge/python-3.13%2B-blue.svg)](https://www.python.org/downloads/release/python-3130/)
-[![Poetry](https://img.shields.io/badge/poetry-package%20manager-blueviolet.svg)](https://python-poetry.org/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](#)
-[![Code Coverage](https://img.shields.io/badge/coverage-86%25-brightgreen.svg)](#)
-
-CommitBuilder is an enterprise-grade, AI-powered CLI tool designed to automate Git commit naming and code review workflows. By analyzing code diffs and integrating with state-of-the-art LLMs (OpenAI, Gemini, Claude, etc. via LiteLLM), CommitBuilder ensures descriptive, standardized, and clean commit messages conforming to conventional commit formats.
+**CommitBuilder** is an AI-powered CLI tool that generates standardized Git commit names and performs automated code reviews directly from the terminal. It integrates with multiple LLM providers (Google Gemini, OpenAI, Anthropic Claude, and others) via [LiteLLM](https://github.com/BerriAI/litellm), ensuring your commit messages follow Conventional Commit format every time.
 
 ---
 
-## Features
+## Table of Contents
 
-- **Automated Commit Naming**: Generates high-quality conventional commit names based on your staged/unstaged changes and optional user descriptions.
-- **In-CLI Code Review**: Analyzes code modifications for potential bugs, security issues, performance bottlenecks, and code smell directly in the terminal.
-- **AI Provider Management**: Add, update, delete, and configure multiple LLM providers (e.g., OpenAI, Gemini, Anthropic) using secure local keystores (cryptography/fernet and keyring).
-- **Custom Prompt Workflows**: Complete CRUD for customizing LLM system templates for naming, code review, diff analysis, and custom requests.
-- **Robust Local Configuration**: Multi-version schema migrations, automatic backups, and structured TOML storage.
-- **Interactive Stdin Timeout**: Create names instantly. Input descriptions with an optional non-blocking 7-second timeout for headless environments.
-
----
-
-## Architectural Overview
-
-CommitBuilder strictly follows **Clean Architecture** and **Domain-Driven Design (DDD)** principles:
-
-```
-[CLI Layer] -> [Application Layer (Use Cases)] -> [Domain Layer (Entities & Services)]
-                                                        ^
-[Infrastructure Adapters (Keyring, LiteLLM, TOML, Git)] -|
-```
-
-- **Domain Layer**: Contains business models (`Provider`, `Prompt`), exceptions, and services (`ProviderService`, `PromptService`) without external library dependencies.
-- **Application Layer**: Contains use cases like `CreateCommitNameUseCase`, `ReviewCommitsUseCase`, defining command actions and mapping DTOs.
-- **Infrastructure Layer**: Adapter implementations of domain ports (e.g., `LiteLLMAdapter` for LLM connection, `SubprocessGitAdapter` for Git integrations).
-- **CLI Layer**: The terminal interface built with `Typer` and visually formatted using `Rich`.
+- [Installation](#installation)
+  - [Option A: Local Development (Poetry)](#option-a-local-development-poetry)
+  - [Option B: Global System Installation](#option-b-global-system-installation)
+- [Updating](#updating)
+- [Uninstalling](#uninstalling)
+- [Command Reference](#command-reference)
+  - [Global Options](#global-options)
+  - [create name](#create-name)
+  - [review](#review)
+  - [provider](#provider)
+  - [prompt](#prompt)
+  - [version](#version)
+  - [update](#update)
+- [Tutorial](#tutorial)
+  - [1. Setting Up an AI Provider](#1-setting-up-an-ai-provider)
+  - [2. Managing Providers](#2-managing-providers)
+  - [3. Generating Commit Names](#3-generating-commit-names)
+  - [4. Running Code Review Between Commits](#4-running-code-review-between-commits)
+  - [5. Working with Prompts](#5-working-with-prompts)
+  - [6. Using the Free-Form LLM Client](#6-using-the-free-form-llm-client)
+- [Configuration](#configuration)
+- [Development Setup](#development-setup)
+- [Architecture](#architecture)
+- [License](#license)
 
 ---
 
 ## Installation
 
-### Installation via wget (Global CLI)
+CommitBuilder supports two installation methods: local development (for developers who want to run the CLI directly from the source) and global system installation (for daily system-wide usage from any directory).
+
+### Option A: Local Development (Poetry)
+
+Use this approach to run CommitBuilder within an isolated local virtual environment. This is recommended if you do not have root (`sudo`) access or wish to contribute to the code.
+
 ```bash
-wget --no-check-certificate -O install.sh "https://gitlab.example.com/team/commit-builder/-/raw/main/scripts/install.sh"
-bash install.sh
+# 1. Clone the repository
+git clone https://gitlab.example.com/team/commit-builder.git
+cd commit-builder
+
+# 2. Install all dependencies inside a local virtual environment (.venv)
+poetry install
+
+# 3. Verify the installation
+poetry run cb version
 ```
 
-This script:
-1. Validates Python (>= 3.13), Git, and Poetry.
-2. Clones or installs the application to `/opt/commit-builder`.
-3. Sets up a Python virtual environment and installs dependencies.
-4. Generates a launcher binary at `/opt/commit-builder/bin/commit-builder`.
-5. Symlinks `/usr/local/bin/commit-builder` and `/usr/local/bin/cb` for global access.
-6. Initializes configuration file under `~/.config/commit-builder/config.toml`.
-
----
-
-## Quick Start Tutorial
-
-Follow these three simple steps to start using CommitBuilder:
-
-### Step 1: Configure your AI Provider
-Set up your LLM provider. For example, to configure Google Gemini 3.1 Flash-Lite:
+When using this method, all commands must be prefixed with `poetry run` so Python knows where to find the installed packages:
 ```bash
-# If running locally using Poetry:
-poetry run cb provider add --name gemini --model gemini/gemini-3.1-flash-lite --key "YOUR_GEMINI_API_KEY" --default
-
-# Or globally (if installed):
-cb provider add --name gemini --model gemini/gemini-3.1-flash-lite --key "YOUR_GEMINI_API_KEY" --default
-```
-*(Replace `YOUR_GEMINI_API_KEY` with your actual Google AI Studio API key)*
-
-### Step 2: Generate your first commit name
-Make changes in your git repository, stage them, and run the assistant:
-```bash
-git add .
 poetry run cb create name
+poetry run commit-builder create name
 ```
-You will be prompted to enter an optional description (with a 7-second timeout). The AI will generate a Conventional Commit name based on your changes.
 
-### Step 3: Run an automated code review
-To analyze your staged changes for potential bugs and security issues before creating a commit, run:
+This method installs CommitBuilder system-wide, creating launcher scripts in your system's `PATH`. This enables running the `cb` and `commit-builder` commands globally from any directory or Git repository.
+
 ```bash
-poetry run cb create name --review
+# 1. Make the install script executable
+chmod +x scripts/install.sh
+
+# 2. Run the installer (requires sudo for copying files and symlinking)
+sudo ./scripts/install.sh
+```
+
+**What the Installer Does under the hood:**
+1. **System Checks**: Validates that Python (>= 3.13), Git, and Poetry are present.
+2. **Global Application Directory**: Copies the source code files to `/opt/commit-builder` (owned by root).
+3. **Isolated Dependencies**: Initializes a dedicated virtual environment inside `/opt/commit-builder` and installs all project dependencies. This isolates CommitBuilder from any global Python packages on your system, avoiding version conflicts.
+4. **Global Launchers**: Generates launcher scripts and symlinks (`cb`, `commit-builder`) in `/usr/local/bin` using sudo permissions.
+5. **User Configuration**: Initializes a default configuration directory and file at `~/.config/commit-builder/config.toml` for the current user.
+
+After successful installation, open a new terminal session and verify:
+```bash
+cb version
 ```
 
 ---
 
-## Usage Guide
+## Updating
 
-CommitBuilder registers two global commands: `commit-builder` and its short alias `cb`.
+Updating a global installation ensures you have the latest features, security patches, and database/configuration schemas.
 
-### 1. Generating Commit Names
-
-Analyze current git working tree modifications and generate a conventional commit name.
+To update an existing global system installation:
 ```bash
-# Generate name (asks for optional description, defaults to 7s timeout)
-cb create name
+# Update to the latest tagged release on the remote origin branch
+cb update --latest
 
-# Generate name with immediate code review feedback
-cb create name --review
-
-# Generate name utilizing a specific AI provider and custom prompt template
-cb create name --ai openai --prompt custom-naming-style
-
-# Verbose output (displays prompt, model, tokens consumed, duration)
-cb create name --verbose
+# Update to a specific version tag
+cb update v0.2.0
 ```
 
-### 2. Code Review Between Commits
+**How the update process works:**
+1. **Repository Pull**: The command changes directories to `/opt/commit-builder` and fetches/pulls the target version or latest release tag from the Git remote repository.
+2. **Dependency Update**: It runs `poetry install` in `/opt/commit-builder` to install any new dependencies introduced in the updated version.
+3. **Configuration Backup**: It automatically creates a backup of your configuration file (`config.toml.bak`) in `~/.config/commit-builder/`.
+4. **Schema Migrations**: It runs internal migrations to update your local config schema (e.g., migrating from v1 to v2) without losing your configured providers and settings.
 
-Perform static analysis and code review between two specific git commit hashes.
+---
+
+## Uninstalling
+
+If you need to remove CommitBuilder from your system, the uninstallation process is clean and ensures no orphan files or configuration settings are left behind.
+
+To completely remove a global CommitBuilder installation:
 ```bash
-cb review <commit-hash-1> <commit-hash-2>
-
-# Customize the model and review template
-cb review abc123 def456 --ai claude --prompt strict-security
+cb uninstall
 ```
 
-### 3. Managing AI Providers
+**How the uninstallation process works:**
+When you run `cb uninstall`, the CLI guides you through the process with interactive confirmation prompts:
+1. **API Keys Deletion**: Prompt: `Do you want to delete the API keys from the secure key store?`. If you confirm, it securely deletes all stored provider credentials/API keys from your system keyring (GNOME Keyring, KWallet, etc.).
+2. **Symlinks Removal**: Removes the launcher files (`/usr/local/bin/cb` and `/usr/local/bin/commit-builder`) using `sudo`.
+3. **Application Files Removal**: Deletes the entire `/opt/commit-builder` application directory using `sudo`.
+4. **User Configuration Cleanup**: Prompt: `Do you want to delete user configuration at ~/.config/commit-builder?`. If confirmed, it deletes the config files.
+5. **Logs Cleanup**: Prompt: `Do you want to delete logs at ~/.local/share/commit-builder?`. If confirmed, it removes all diagnostic and activity logs.
 
-Manage configured LLMs and their secure API keys.
+---
+
+## Command Reference
+
+CommitBuilder registers two equivalent commands: `commit-builder` (full name) and `cb` (short alias).
+
+> **Note:** If running from source via Poetry, prefix every command with `poetry run`, e.g. `poetry run cb create name`.
+
+### Quick Commands Reference
+
+Here is a complete list of all commands, their arguments, options, and descriptions:
+
+| Command | Arguments | Options / Flags | Description |
+|---------|-----------|-----------------|-------------|
+| `cb` | None | `--debug`, `--help` | Show global options and help menu. |
+| `cb version` | None | None | Display the current installed version of CommitBuilder. |
+| `cb update` | `[TAG]` (Optional) | `--latest` | Pull code changes from git, update dependencies, backup config, and run migrations. |
+| `cb uninstall` | None | None | Completely uninstall the application, clean up system directories, configurations, logs, and optionally clear keyring API keys. |
+| `cb create name` | None | `--review` / `-rev`, `--ai TEXT`, `--prompt TEXT`, `--verbose` / `-v` | Analyze staged changes and generate a Conventional Commit name. Can optionally review the changes. |
+| `cb review` | `<hash1>`, `<hash2>` (Required) | `--ai TEXT`, `--prompt TEXT` | Perform a code review comparing the diff between two commits. |
+| `cb provider add` | None | `--name TEXT` (Required), `--model TEXT` (Required), `--key TEXT` (Required), `--default` | Register a new AI provider (key is encrypted). |
+| `cb provider list` | None | None | List all registered AI providers and indicate the default provider. |
+| `cb provider update`| None | `--name TEXT` (Required), `--model TEXT`, `--key TEXT` | Update the model or API key for an existing provider. |
+| `cb provider select`| None | `--name TEXT` (Required) | Set a registered provider as the default one. |
+| `cb provider remove`| None | `--name TEXT` (Required) | Remove a provider and prompt whether to delete its API key from keyring. |
+| `cb prompt list` | None | None | List all configured system and custom prompt templates. |
+| `cb prompt show` | `<NAME>` (Required) | None | Display the system instruction contents of a prompt template. |
+| `cb prompt create` | `<NAME>` (Required) | None | Create a new custom prompt template. |
+| `cb prompt edit` | `<NAME>` (Required) | None | Open a custom prompt template in the default `$EDITOR` for modification. |
+| `cb prompt delete` | `<NAME>` (Required) | None | Permanently delete a custom prompt template. |
+| `cb prompt copy` | `<SOURCE>`, `<DEST>` (Required) | None | Duplicate a prompt template. Useful for customizing system prompts. |
+| `cb prompt run` | `<USER_MESSAGE>` (Required) | `--system-prompt TEXT`, `--ai TEXT` | Send a free-form message to the AI provider with optional system prompt override. |
+
+
+### Global Options
+
+| Option                 | Description                           |
+|------------------------|---------------------------------------|
+| `--debug`              | Enable debug logging                  |
+| `--install-completion` | Install shell tab-completion          |
+| `--show-completion`    | Print shell completion script         |
+| `--help`               | Show help and exit                    |
+
+### `create name`
+
+Generate a Conventional Commit name based on the current Git diff.
+
+```
+cb create name [OPTIONS]
+```
+
+| Option              | Description                    |
+|---------------------|--------------------------------|
+| `--review`, `-rev`  | Also run code review on diff   |
+| `--ai TEXT`         | Override the default provider   |
+| `--prompt TEXT`     | Override the prompt template    |
+| `--verbose`, `-v`   | Show detailed output (tokens, duration) |
+
+### `review`
+
+Perform a code review on the diff between two Git commits.
+
+```
+cb review <hash1> <hash2> [OPTIONS]
+```
+
+| Argument  | Description                            |
+|-----------|----------------------------------------|
+| `hash1`   | First commit hash (required)           |
+| `hash2`   | Second commit hash (required)          |
+
+| Option         | Description                    |
+|----------------|--------------------------------|
+| `--ai TEXT`    | Override the default provider   |
+| `--prompt TEXT`| Override the prompt template    |
+
+### `provider`
+
+Manage AI provider configurations and API keys.
+
+| Subcommand          | Description                      |
+|---------------------|----------------------------------|
+| `provider add`      | Register a new AI provider       |
+| `provider list`     | List all configured providers    |
+| `provider update`   | Update model or API key          |
+| `provider select`   | Set the default provider         |
+| `provider remove`   | Delete a provider                |
+
+**`provider add` options:**
+
+| Option       | Required | Description                        |
+|--------------|----------|------------------------------------|
+| `--name`     | Yes      | Unique name for the provider       |
+| `--model`    | Yes      | LiteLLM model identifier           |
+| `--key`      | Yes      | API key (stored encrypted)         |
+| `--default`  | No       | Set as the default provider        |
+
+**`provider update` options:**
+
+| Option    | Required | Description                   |
+|-----------|----------|-------------------------------|
+| `--name`  | Yes      | Provider name to update       |
+| `--model` | No       | New model identifier          |
+| `--key`   | No       | New API key                   |
+
+**`provider select` options:**
+
+| Option    | Required | Description                   |
+|-----------|----------|-------------------------------|
+| `--name`  | Yes      | Provider to set as default    |
+
+**`provider remove` options:**
+
+| Option    | Required | Description                   |
+|-----------|----------|-------------------------------|
+| `--name`  | Yes      | Provider name to delete       |
+
+### `prompt`
+
+Manage LLM prompt templates used for commit naming, code review, and custom queries.
+
+| Subcommand       | Description                              |
+|------------------|------------------------------------------|
+| `prompt list`    | List all available prompt templates      |
+| `prompt show`    | Display the content of a prompt          |
+| `prompt create`  | Create a new custom prompt               |
+| `prompt edit`    | Edit a prompt in your default `$EDITOR`  |
+| `prompt delete`  | Delete a custom prompt                   |
+| `prompt copy`    | Copy an existing prompt to a new name    |
+| `prompt run`     | Send a free-form message to the LLM      |
+
+**`prompt show` / `prompt create` / `prompt edit` / `prompt delete`:**
+
+| Argument | Required | Description            |
+|----------|----------|------------------------|
+| `NAME`   | Yes      | Prompt template name   |
+
+**`prompt copy`:**
+
+| Argument | Required | Description              |
+|----------|----------|--------------------------|
+| `SOURCE` | Yes      | Source prompt name        |
+| `DEST`   | Yes      | Destination prompt name   |
+
+**`prompt run`:**
+
+| Argument          | Required | Description                        |
+|-------------------|----------|------------------------------------|
+| `USER_MESSAGE`    | Yes      | The message to send to the LLM    |
+
+| Option              | Required | Description                             |
+|---------------------|----------|-----------------------------------------|
+| `--system-prompt`   | No       | Custom system prompt (default: generic) |
+| `--ai`              | No       | Override AI provider                    |
+
+### `version`
+
+Display the current CommitBuilder version.
+
+```
+cb version
+```
+
+### `update`
+
+Run internal configuration migrations after updating the application.
+
+```
+cb update
+```
+
+---
+
+## Tutorial
+
+This section walks you through every feature of CommitBuilder, from initial setup to daily use.
+
+### 1. Setting Up an AI Provider
+
+Before generating commit names or running reviews, you must configure at least one AI provider. CommitBuilder supports any provider available through [LiteLLM](https://docs.litellm.ai/docs/providers), including OpenAI, Google Gemini, Anthropic Claude, and many others.
+
+**Example: Adding Google Gemini**
+
+1. Obtain an API key from [Google AI Studio](https://aistudio.google.com/).
+   > [!NOTE]
+   > Free tier keys are available but have lower limits on the number of tokens/characters accepted by the model. Consequently, they only work with smaller volumes of input data.
+2. Register the provider:
+
 ```bash
-# Add a provider
-cb provider add --name openai --model openai/gpt-4o --key sk-proj-xxxx
+cb provider add \
+  --name gemini \
+  --model gemini/gemini-3.1-flash-lite \
+  --key "YOUR_API_KEY" \
+  --default
+```
 
-# List all providers (current default is highlighted)
+**Example: Adding OpenAI**
+
+```bash
+cb provider add \
+  --name openai \
+  --model openai/gpt-4o \
+  --key "sk-proj-xxxx" \
+  --default
+```
+
+> **Important:** Always wrap your API key in double quotes (`"..."`) to prevent the shell from interpreting special characters.
+
+The `--default` flag sets this provider as the active one for all subsequent commands. If you add a provider without `--default`, the first registered provider automatically becomes the default.
+
+### 2. Managing Providers
+
+**List all configured providers:**
+
+```bash
 cb provider list
+```
 
-# Select default provider
+The output highlights which provider is currently set as the default.
+
+**Switch the default provider:**
+
+If you have multiple providers, switch between them:
+
+```bash
 cb provider select --name openai
+```
 
-# Update provider model or credentials
-cb provider update --name openai --model openai/gpt-4o-mini
+**Update a provider's API key or model:**
 
-# Remove a provider
+```bash
+# Update the API key only
+cb provider update --name gemini --key "NEW_API_KEY"
+
+# Update the model only
+cb provider update --name gemini --model gemini/gemini-2.5-flash
+
+# Update both at once
+cb provider update --name gemini --model gemini/gemini-2.5-flash --key "NEW_KEY"
+```
+
+**Remove a provider:**
+
+```bash
 cb provider remove --name openai
 ```
 
-### 4. Customizing Prompts
+This deletes the provider configuration and prompts you to choose whether to delete the securely stored API key.
 
-Manage system templates for naming, review, and generic instructions.
+### 3. Generating Commit Names
+
+This is the core feature. CommitBuilder analyzes your Git changes and generates a [Conventional Commit](https://www.conventionalcommits.org/) message.
+
+**Basic usage:**
+
 ```bash
-# List all templates
+# Stage your changes
+git add .
+
+# Generate a commit name
+cb create name
+```
+
+You will be prompted to enter an optional description of your changes. This description helps the AI produce a more accurate commit name. If you do not type anything within 7 seconds, the tool proceeds without a description.
+
+**Generate a commit name with code review:**
+
+```bash
+cb create name --review
+```
+
+This generates the commit name and additionally provides a code review analysis of your changes, highlighting potential bugs, security issues, and code smells.
+
+**Override the AI provider for a single command:**
+
+```bash
+cb create name --ai openai
+```
+
+**Use a custom prompt template:**
+
+```bash
+cb create name --prompt my-custom-naming-style
+```
+
+**Enable verbose output:**
+
+```bash
+cb create name --verbose
+```
+
+Verbose mode displays the model used, token consumption, and response time.
+
+**Using the generated name in a Git commit:**
+
+CommitBuilder outputs the suggested commit name to the terminal. You can then use it in your Git workflow:
+
+```bash
+# Copy the suggested name and create a commit
+git commit -m "feat(auth): implement JWT token refresh mechanism"
+```
+
+### 4. Running Code Review Between Commits
+
+Compare two specific commits and get an AI-generated code review of all changes between them.
+
+```bash
+cb review abc1234 def5678
+```
+
+This command:
+1. Extracts the diff between the two commit hashes.
+2. Sends the diff to the AI for analysis.
+3. Returns a detailed review covering bugs, security issues, performance, and code quality.
+
+**Override the provider or prompt for a review:**
+
+```bash
+cb review abc1234 def5678 --ai claude --prompt strict-security
+```
+
+### 5. Working with Prompts
+
+CommitBuilder ships with built-in system prompts for commit naming (`commit_naming`), code review (`code_review`), and diff analysis (`code_diff`). You can also create custom prompts.
+
+**List all available prompts:**
+
+```bash
 cb prompt list
-
-# Show the raw content of a prompt template
-cb prompt show my-prompt
-
-# Create a new prompt template
-cb prompt create custom-style
-
-# Edit a prompt template (opens in your default $EDITOR)
-cb prompt edit custom-style
-
-# Copy system or user prompt to a new name
-cb prompt copy commit_naming my-style
-
-# Delete a custom prompt
-cb prompt delete custom-style
 ```
 
-### 5. Running Custom Prompts (Generic LLM client)
+This shows both system (built-in) and user-created prompts.
 
-Execute free-form queries directly to the active LLM. Does not require a Git repository.
+**View the content of a prompt:**
+
 ```bash
-cb prompt run custom
+cb prompt show commit_naming
 ```
-*Note: Type your query and press Ctrl+D or Double Enter to execute.*
+
+**Create a new custom prompt:**
+
+```bash
+cb prompt create my-naming-style
+```
+
+This opens your default text editor (`$EDITOR`) where you can write the prompt template.
+
+**Edit an existing custom prompt:**
+
+```bash
+cb prompt edit my-naming-style
+```
+
+> **Note:** System prompts (`commit_naming`, `code_review`, `code_diff`) cannot be edited directly. To customize them, copy a system prompt first and then edit the copy.
+
+**Copy a prompt to a new name:**
+
+```bash
+cb prompt copy commit_naming my-naming-style
+```
+
+This is the recommended approach for customizing built-in behavior — copy the system prompt, then edit your copy.
+
+**Delete a custom prompt:**
+
+```bash
+cb prompt delete my-naming-style
+```
+
+> **Note:** System prompts cannot be deleted.
+
+**Use a custom prompt with commit generation:**
+
+```bash
+cb create name --prompt my-naming-style
+```
+
+### 6. Using the Free-Form LLM Client
+
+CommitBuilder can act as a generic LLM client. Send any message directly to the configured AI provider, regardless of whether you are in a Git repository.
+
+```bash
+cb prompt run "Explain the difference between rebase and merge in Git"
+```
+
+**With a custom system prompt:**
+
+```bash
+cb prompt run "Review this SQL query for performance" \
+  --system-prompt "You are a database performance expert."
+```
+
+**Override the AI provider:**
+
+```bash
+cb prompt run "Translate to German: Hello World" --ai gemini
+```
 
 ---
 
-## Configuration Schema
+## Configuration
 
-Configured details are persisted in `~/.config/commit-builder/config.toml`. Sensitive keys (API credentials) are automatically separated and encrypted inside your system's keyring (or fallback encrypted file key-store if keyring is unavailable).
+All settings are stored in `~/.config/commit-builder/config.toml`. API keys are **not** stored in this file — they are saved securely in your system's keyring (or in an encrypted fallback file if the keyring is unavailable).
 
 Example `config.toml`:
+
 ```toml
 [general]
 version = "0.1.0"
 config_version = 1
-default_provider = "openai"
+default_provider = "gemini"
 
 [providers]
-openai = { model = "openai/gpt-4o", key_ref = "openai", is_default = true }
+gemini = { model = "gemini/gemini-3.1-flash-lite", key_ref = "commit-builder/gemini", is_default = true }
 
 [prompts]
 default_commit = "commit_naming"
@@ -194,51 +546,50 @@ default_diff = "code_diff"
 
 ## Development Setup
 
-### Prerequisities
-- Python >= 3.13
-- Poetry
+### Updating Global Executable
 
-### Installation
+To apply your local code changes to the global system installation (updating the global launcher and files in `/opt/commit-builder`), run:
+
 ```bash
-# Clone the repository
-git clone https://gitlab.example.com/team/commit-builder.git
-cd commit-builder
-
-# Install dev dependencies
-poetry install
+sudo ./scripts/install.sh
 ```
 
+
 ### Running Tests
-We enforce strict unit, integration, and E2E test quality:
+
 ```bash
-# Run entire test suite
+# Run the full test suite
 poetry run pytest -v
 
-# Run with test coverage reports
+# Run with coverage report (minimum threshold: 85%)
 poetry run pytest --cov=src/commit_builder --cov-report=term --cov-fail-under=85
 ```
 
-### Code Formatting and Static Analysis
-We adhere to PEP8, SOLID, and explicit typing rules:
+### Static Analysis
+
 ```bash
-# Check code style with Ruff
+# Check code style
 poetry run ruff check .
 
-# Validate strict typing with Mypy
+# Check strict typing
 poetry run mypy src/ --explicit-package-bases
 ```
 
 ---
 
-## Uninstallation
+## Architecture
 
-To completely remove CommitBuilder from your local computer:
-```bash
-bash scripts/uninstall.sh
+CommitBuilder follows **Clean Architecture** with **Hexagonal (Ports & Adapters)** design:
+
+```
+[CLI Layer (Typer)] → [Application Layer (Use Cases)] → [Domain Layer (Entities & Services)]
+                                                               ↑
+         [Infrastructure Adapters (Keyring, LiteLLM, TOML, Git)] ─┘
 ```
 
+- **Domain Layer**: Business models (`Provider`, `Prompt`), services, exceptions, and port interfaces — zero external dependencies.
+- **Application Layer**: Use cases (`CreateCommitNameUseCase`, `ReviewCommitsUseCase`, `RunCustomPromptUseCase`) orchestrating domain logic.
+- **Infrastructure Layer**: Concrete adapter implementations (`LiteLLMAdapter`, `SubprocessGitAdapter`, `TomlConfigAdapter`, `KeyringSecretAdapter`).
+- **CLI Layer**: Terminal interface built with Typer and formatted with Rich.
+
 ---
-
-## License
-
-This project is licensed under the MIT License.

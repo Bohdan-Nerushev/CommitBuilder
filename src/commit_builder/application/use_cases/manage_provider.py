@@ -14,6 +14,7 @@ class ManageProviderRequest:
     model: str | None = None
     api_key: str | None = None
     is_default: bool = False
+    delete_key: bool = True
 
 
 class ManageProviderUseCase:
@@ -60,7 +61,7 @@ class ManageProviderUseCase:
     ) -> Provider | list[Provider] | None:
         if not request.name:
             raise ValueError("Missing provider name")
-        self._provider_service.remove(request.name)
+        self._provider_service.remove(request.name, delete_key=request.delete_key)
         return None
 
     def _handle_update(
