@@ -44,7 +44,7 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 strict = true
 ignore_missing_imports = true
-exclude = "tests/"
+exclude = "src/tests/"
 
 [tool.ruff]
 line-length = 120
@@ -55,7 +55,7 @@ select = ["E", "F", "I", "N", "UP", "ANN", "S", "B", "A", "C4", "RUF"]
 ignore = ["A005", "RUF001"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["ANN", "S101", "S603", "S607"]
+"src/tests/**" = ["ANN", "S101", "S603", "S607"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
