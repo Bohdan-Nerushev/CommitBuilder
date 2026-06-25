@@ -35,7 +35,14 @@
 
 ## Installation
 
-CommitBuilder supports two installation methods: local development (for developers who want to run the CLI directly from the source) and global system installation (for daily system-wide usage from any directory).
+CommitBuilder supports installation methods: a quick one-liner (recommended), local development (from source), and manual global system installation.
+
+### Option: Quick One-Line Installation (Recommended)
+
+You can download and execute the installer globally with a single command:
+```bash
+curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/master/scripts/install.sh?ref_type=heads" | sudo bash
+```
 
 ### Option: Local Installation (Poetry)
 
@@ -58,6 +65,8 @@ When using this method, all commands must be prefixed with `poetry run` so Pytho
 poetry run cb create name
 poetry run commit-builder create name
 ```
+
+### Option: Global System Installation (From Source)
 
 This method installs CommitBuilder system-wide, creating launcher scripts in your system's `PATH`. This enables running the `cb` and `commit-builder` commands globally from any directory or Git repository.
 

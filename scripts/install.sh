@@ -5,8 +5,13 @@ APP_NAME="commit-builder"
 INSTALL_DIR="/opt/commit-builder"
 PYTHON_MIN="3.12"
 REPO_URL="https://gitlab.example.com/team/commit-builder.git"
-CONFIG_DIR="$HOME/.config/commit-builder"
-LOG_DIR="$HOME/.local/share/commit-builder/logs"
+
+# Detect the actual user when run with sudo
+REAL_USER="${SUDO_USER:-$USER}"
+REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+
+CONFIG_DIR="$REAL_HOME/.config/commit-builder"
+LOG_DIR="$REAL_HOME/.local/share/commit-builder/logs"
 
 check_python() {
     echo "Checking Python version..."
@@ -29,10 +34,10 @@ check_python() {
 check_poetry() {
     echo "Checking Poetry..."
     if ! command -v poetry &> /dev/null; then
-        echo "Error: poetry is not installed." >&2
-        exit 1
+        echo "Poetry is not installed globally (will be bootstrapped in virtual environment)."
+    else
+        echo "✓ Poetry is installed."
     fi
-    echo "✓ Poetry is installed."
 }
 
 check_git() {
@@ -46,15 +51,17 @@ check_git() {
 
 setup_dirs() {
     echo "Setting up directories..."
-    sudo mkdir -p "$INSTALL_DIR"
-    sudo chown "$USER:$USER" "$INSTALL_DIR"
+    mkdir -p "$INSTALL_DIR"
+    chown -R "$REAL_USER:$REAL_USER" "$INSTALL_DIR"
+    
     mkdir -p "$CONFIG_DIR" "$LOG_DIR"
+    chown -R "$REAL_USER:$REAL_USER" "$CONFIG_DIR" "$(dirname "$LOG_DIR")"
 }
 
 clone_repo() {
-    if [ -d ".git" ] && grep -q "commit-builder" pyproject.toml 2>/dev/null; then
-        echo "Detected local repository checkout. Copying files to $INSTALL_DIR..."
-        rm -rf "$INSTALL_DIR"/* "$INSTALL_DIR"/.venv "$INSTALL_DIR"/.git 2>/dev/null || true
+    if [ -f "pyproject.toml" ] && grep -q "commit-builder" pyproject.toml 2>/dev/null; then
+        echo "Detected local source files. Copying files to $INSTALL_DIR..."
+        rm -rf "$INSTALL_DIR"/* "$INSTALL_DIR"/.venv 2>/dev/null || true
         cp -r . "$INSTALL_DIR"
     else
         echo "Cloning from $REPO_URL..."
@@ -64,13 +71,28 @@ clone_repo() {
         fi
         git clone "$REPO_URL" "$INSTALL_DIR"
     fi
+    chown -R "$REAL_USER:$REAL_USER" "$INSTALL_DIR"
+    
+    # Configure git safe directory to prevent exit code 128 ownership issues
+    if command -v git &> /dev/null; then
+        sudo -u "$REAL_USER" git config --global --add safe.directory "$INSTALL_DIR" || true
+    fi
 }
 
 install_deps() {
     echo "Installing dependencies..."
     cd "$INSTALL_DIR"
-    poetry config virtualenvs.in-project true
-    poetry install --only main --no-interaction
+    if command -v poetry &> /dev/null; then
+        sudo -u "$REAL_USER" poetry config virtualenvs.in-project true
+        sudo -u "$REAL_USER" poetry install --only main --no-interaction
+    else
+        echo "Poetry not found globally. Bootstrapping inside a virtual environment..."
+        sudo -u "$REAL_USER" python3 -m venv .venv
+        sudo -u "$REAL_USER" .venv/bin/pip install --upgrade pip setuptools
+        sudo -u "$REAL_USER" .venv/bin/pip install poetry
+        sudo -u "$REAL_USER" .venv/bin/poetry config virtualenvs.in-project true --local || true
+        sudo -u "$REAL_USER" .venv/bin/poetry install --only main --no-interaction
+    fi
 }
 
 create_launcher() {
@@ -84,6 +106,7 @@ exec "$APP_HOME/.venv/bin/python" \
     "$@"
 EOF
     chmod +x "$INSTALL_DIR/bin/commit-builder"
+    chown "$REAL_USER:$REAL_USER" "$INSTALL_DIR/bin/commit-builder"
 }
 
 create_symlinks() {
@@ -108,15 +131,22 @@ default_commit = "commit_naming"
 default_review = "code_review"
 default_diff = "code_diff"
 EOF
+        chown "$REAL_USER:$REAL_USER" "$CONFIG_DIR/config.toml"
     fi
 }
 
 verify() {
     echo "Verifying installation..."
-    "$INSTALL_DIR/.venv/bin/python" -m commit_builder version
+    sudo -u "$REAL_USER" "$INSTALL_DIR/.venv/bin/python" -m commit_builder version
 }
 
 main() {
+    # Ensure script is run with sudo/root privileges
+    if [ "$EUID" -ne 0 ]; then
+        echo "Error: Please run this script with sudo or as root." >&2
+        exit 1
+    fi
+
     check_python
     check_poetry
     check_git
