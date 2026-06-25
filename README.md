@@ -39,9 +39,16 @@ CommitBuilder supports installation methods: a quick one-liner (recommended), lo
 
 ### Option: Quick One-Line Installation (Recommended)
 
-You can download and execute the installer globally with a single command:
+You can download and execute the installer globally using one of the following commands:
+
+**Latest Development Version (from master):**
 ```bash
 curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/master/scripts/install.sh?ref_type=heads" | sudo bash
+```
+
+**Specific Release Version (e.g., v0.1.1):**
+```bash
+curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/v0.1.1/scripts/install.sh?ref_type=tags" | sudo bash
 ```
 
 ### Option: Local Installation (Poetry)
