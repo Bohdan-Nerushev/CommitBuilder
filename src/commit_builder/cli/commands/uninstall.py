@@ -19,7 +19,7 @@ class AppUninstaller:
         self.rm_path = shutil.which("rm") or "rm"
 
     def remove_symlinks(self) -> None:
-        typer.echo("Removing symlinks...")
+        typer.secho("🔗 Removing symlinks...", fg="cyan")
         subprocess.run(  # noqa: S603
             [self.sudo_path, self.rm_path, "-f", "/usr/local/bin/commit-builder", "/usr/local/bin/cb"],
             check=True,
@@ -28,7 +28,7 @@ class AppUninstaller:
     def remove_install_dir(self) -> None:
         if not self.install_dir.exists():
             return
-        typer.echo(f"Removing application files from {self.install_dir}...")
+        typer.secho(f"🗑️ Removing application files from {self.install_dir}...", fg="cyan")
         subprocess.run(  # noqa: S603
             [self.sudo_path, self.rm_path, "-rf", str(self.install_dir)],
             check=True,
@@ -40,7 +40,7 @@ class AppUninstaller:
         if not typer.confirm(f"Do you want to delete user configuration at {self.config_dir}?"):
             return
         shutil.rmtree(self.config_dir)
-        typer.echo("✓ Configuration deleted.")
+        typer.secho("✅ Configuration deleted successfully.", fg="green", bold=True)
 
     def remove_logs_dir(self) -> None:
         parent_dir = self.logs_dir.parent
@@ -49,7 +49,7 @@ class AppUninstaller:
         if not typer.confirm(f"Do you want to delete logs at {parent_dir}?"):
             return
         shutil.rmtree(parent_dir)
-        typer.echo("✓ Logs deleted.")
+        typer.secho("✅ Logs deleted successfully.", fg="green", bold=True)
 
     def _get_provider_names(self) -> list[str]:
         try:
@@ -63,9 +63,9 @@ class AppUninstaller:
     def _delete_single_key(self, secret_port: SecretPort, name: str) -> None:
         try:
             secret_port.delete("commit-builder", name)
-            typer.echo(f"✓ Deleted API key for '{name}'.")
+            typer.secho(f"🔑 Deleted API key for '{name}' from secure store.", fg="green")
         except Exception as e:
-            typer.echo(f"Warning: failed to delete key for '{name}': {e}")
+            typer.secho(f"⚠️ Warning: failed to delete key for '{name}': {e}", fg="yellow")
 
     def _delete_provider_keys(self, providers: list[str]) -> None:
         secret_port = AdapterFactory().create_secret_port()
@@ -97,12 +97,12 @@ def _get_install_dir() -> Path:
 
 
 def uninstall_command() -> None:
-    typer.echo("=========================================")
-    typer.echo("   CommitBuilder Uninstall Tool")
-    typer.echo("=========================================")
+    typer.secho("=========================================", fg="red")
+    typer.secho("   🗑️  CommitBuilder Uninstall Tool", fg="red", bold=True)
+    typer.secho("=========================================", fg="red")
 
     if not typer.confirm("Are you sure you want to uninstall CommitBuilder?"):
-        typer.echo("Aborted.")
+        typer.secho("🛑 Aborted.", fg="yellow")
         return
 
     try:
@@ -113,7 +113,7 @@ def uninstall_command() -> None:
         uninstaller.remove_install_dir()
         uninstaller.remove_config_dir()
         uninstaller.remove_logs_dir()
-        typer.echo("✓ CommitBuilder successfully uninstalled.")
+        typer.secho("🎉 CommitBuilder successfully uninstalled from your system.", fg="green", bold=True)
     except Exception as e:
         print_error(f"Uninstall failed: {e}")
         raise typer.Exit(code=1) from e

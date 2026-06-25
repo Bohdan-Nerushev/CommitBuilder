@@ -33,7 +33,7 @@ def add_provider(
     )
     try:
         use_case.execute(req)
-        typer.echo(f"Provider '{name}' added successfully.")
+        typer.secho(f"✅ Provider '{name}' added successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e
@@ -71,7 +71,7 @@ def remove_provider(
     req = ManageProviderRequest(action="remove", name=name, delete_key=delete_key)
     try:
         use_case.execute(req)
-        typer.echo(f"Provider '{name}' removed successfully.")
+        typer.secho(f"✅ Provider '{name}' removed successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e
@@ -93,7 +93,7 @@ def update_provider(
     )
     try:
         use_case.execute(req)
-        typer.echo(f"Provider '{name}' updated successfully.")
+        typer.secho(f"✅ Provider '{name}' updated successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e
@@ -111,7 +111,7 @@ def select_provider(
     req = ManageProviderRequest(action="select", name=name)
     try:
         use_case.execute(req)
-        typer.echo(f"Provider '{name}' set as default successfully.")
+        typer.secho(f"⭐ Provider '{name}' set as default successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e

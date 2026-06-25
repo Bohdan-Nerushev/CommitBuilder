@@ -3,7 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from commit_builder.domain.exceptions import GitRepositoryNotFoundError
+from commit_builder.domain.exceptions import (
+    GitRepositoryNotFoundError,
+    InvalidCommitReferenceError,
+)
 from commit_builder.infrastructure.adapters.subprocess_git_adapter import (
     SubprocessGitAdapter,
 )
@@ -130,5 +133,6 @@ def test_get_diff_between_commits(temp_git_repo: Path) -> None:
 
 def test_get_diff_between_commits_validation(temp_git_repo: Path) -> None:
     adapter = SubprocessGitAdapter(temp_git_repo)
-    with pytest.raises(ValueError, match="Invalid commit hash format"):
+    with pytest.raises(InvalidCommitReferenceError, match="Invalid commit reference"):
         adapter.get_diff_between_commits("invalid-hash", "another-invalid")
+

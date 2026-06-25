@@ -63,7 +63,7 @@ def create_prompt(
     )
     try:
         use_case.execute(req)
-        typer.echo(f"Prompt '{name}' created successfully.")
+        typer.secho(f"✅ Prompt '{name}' created successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e
@@ -88,19 +88,19 @@ def edit_prompt(
     # Launch editor
     new_content = click.edit(text=prompt.content, extension=".txt")
     if new_content is None:
-        typer.echo("No changes made.")
+        typer.secho("ℹ️ No changes made.", fg="yellow")
         return
 
     new_content = new_content.strip()
     if new_content == prompt.content:
-        typer.echo("No changes made.")
+        typer.secho("ℹ️ No changes made.", fg="yellow")
         return
 
     # Update content
     edit_req = ManagePromptRequest(action="edit", name=name, content=new_content)
     try:
         use_case.execute(edit_req)
-        typer.echo(f"Prompt '{name}' updated successfully.")
+        typer.secho(f"✅ Prompt '{name}' updated successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e
@@ -115,7 +115,7 @@ def delete_prompt(
     req = ManagePromptRequest(action="delete", name=name)
     try:
         use_case.execute(req)
-        typer.echo(f"Prompt '{name}' deleted successfully.")
+        typer.secho(f"✅ Prompt '{name}' deleted successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e
@@ -131,7 +131,7 @@ def copy_prompt(
     req = ManagePromptRequest(action="copy", name=source, dest_name=dest)
     try:
         use_case.execute(req)
-        typer.echo(f"Prompt '{source}' copied to '{dest}' successfully.")
+        typer.secho(f"✅ Prompt '{source}' copied to '{dest}' successfully.", fg="green", bold=True)
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e

@@ -1,5 +1,7 @@
 from typing import Any
 
+import structlog
+
 from commit_builder.application.dto.create_request import CreateCommitNameRequest
 from commit_builder.application.dto.llm_response_dto import LLMResponseDTO
 from commit_builder.domain.entities.prompt import Prompt
@@ -14,6 +16,8 @@ from commit_builder.domain.ports.git_port import GitPort
 from commit_builder.domain.ports.llm_port import LLMPort
 from commit_builder.domain.ports.prompt_port import PromptPort
 from commit_builder.domain.value_objects.llm_request import LLMRequest
+
+logger = structlog.get_logger()
 
 
 class ReviewCodeUseCase:
@@ -30,16 +34,26 @@ class ReviewCodeUseCase:
         self._config_port = config_port
 
     def execute(self, request: CreateCommitNameRequest) -> LLMResponseDTO:
+        logger.info(
+            "Starting code review generation",
+            provider_override=request.ai_override,
+            prompt_override=request.prompt_override,
+        )
+
         if not self._git_port.is_git_repository():
+            logger.error("Git repository not found")
             raise GitRepositoryNotFoundError("Not a git repository")
 
-        config = self._config_port.load()
-        provider = self._get_provider(config, request.ai_override)
-
-        prompt_name = request.prompt_override or config.get(
-            "prompts", {}
-        ).get("default_review", "code_review")
-        prompt = self._get_prompt(prompt_name)
+        try:
+            config = self._config_port.load()
+            provider = self._get_provider(config, request.ai_override)
+            prompt_name = request.prompt_override or config.get(
+                "prompts", {}
+            ).get("default_review", "code_review")
+            prompt = self._get_prompt(prompt_name)
+        except Exception as e:
+            logger.error("Failed to load provider or prompt configuration", error=str(e))
+            raise
 
         changes = self._git_port.get_changes()
         if changes.staged_diff.strip():
@@ -60,7 +74,27 @@ class ReviewCodeUseCase:
             user_description=request.user_description,
         )
 
-        res = self._llm_port.send_request(llm_request)
+        logger.info(
+            "Sending code review request to LLM",
+            provider=provider.name,
+            model=provider.model,
+            prompt_name=prompt.name,
+        )
+
+        try:
+            res = self._llm_port.send_request(llm_request)
+        except Exception as e:
+            logger.error("LLM request failed during code review generation", error=str(e))
+            raise
+
+        logger.info(
+            "Successfully generated code review",
+            model_used=res.model_used,
+            prompt_used=res.prompt_used,
+            tokens_used=res.tokens_used,
+            duration_ms=res.duration_ms,
+        )
+
         return LLMResponseDTO(
             content=res.content,
             model_used=res.model_used,

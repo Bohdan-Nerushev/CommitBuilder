@@ -37,7 +37,7 @@
 
 CommitBuilder supports two installation methods: local development (for developers who want to run the CLI directly from the source) and global system installation (for daily system-wide usage from any directory).
 
-### Option A: Local Development (Poetry)
+### Option: Local Installation (Poetry)
 
 Use this approach to run CommitBuilder within an isolated local virtual environment. This is recommended if you do not have root (`sudo`) access or wish to contribute to the code.
 
@@ -295,6 +295,8 @@ cb update
 ---
 
 ## Tutorial
+
+For a detailed step-by-step guide with examples, refer to the [Tutorial](Tutorial.md).
 
 This section walks you through every feature of CommitBuilder, from initial setup to daily use.
 

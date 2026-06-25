@@ -1,4 +1,3 @@
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -6,8 +5,6 @@ from pathlib import Path
 from commit_builder.domain.exceptions import GitRepositoryNotFoundError
 from commit_builder.domain.ports.git_port import GitPort
 from commit_builder.domain.value_objects.git_change import GitChange
-
-_COMMIT_HASH_RE = re.compile(r"^[0-9a-f]{7,40}$", re.IGNORECASE)
 
 
 class SubprocessGitAdapter:
@@ -55,10 +52,19 @@ class SubprocessGitAdapter:
         )
 
     def get_diff_between_commits(self, hash1: str, hash2: str) -> str:
-        if not _COMMIT_HASH_RE.match(hash1) or not _COMMIT_HASH_RE.match(hash2):
-            raise ValueError(
-                f"Invalid commit hash format: {hash1!r} or {hash2!r}"
+        from commit_builder.domain.exceptions import InvalidCommitReferenceError
+
+        for h in (hash1, hash2):
+            result = subprocess.run(  # noqa: S603
+                [self._git_path, "rev-parse", "--verify", "--quiet", f"{h}^{{commit}}"],
+                capture_output=True,
+                text=True,
+                cwd=self._cwd,
             )
+            if result.returncode != 0:
+                raise InvalidCommitReferenceError(
+                    f"Invalid commit reference: {h!r}"
+                )
         return self._run("diff", hash1, hash2)
 
 

@@ -36,3 +36,8 @@ class ConfigurationError(CommitBuilderError):
 
 class SecretNotFoundError(CommitBuilderError):
     pass
+
+
+class InvalidCommitReferenceError(CommitBuilderError):
+    pass
+

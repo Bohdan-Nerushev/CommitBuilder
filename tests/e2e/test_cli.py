@@ -151,10 +151,46 @@ def test_cli_review_success(mocker) -> None:
     assert "Diff review" in res.output
 
 
-def test_cli_review_invalid_hashes() -> None:
+def test_cli_review_invalid_hashes(mocker) -> None:
+    from commit_builder.domain.exceptions import InvalidCommitReferenceError
+
+    git_port = mocker.Mock(spec=GitPort)
+    git_port.is_git_repository.return_value = True
+    git_port.get_diff_between_commits.side_effect = InvalidCommitReferenceError(
+        "Invalid commit reference: 'short'"
+    )
+
+    mocker.patch.object(
+        AdapterFactory, "create_git_port", return_value=git_port
+    )
+
+    config_port = mocker.Mock(spec=ConfigPort)
+    config_port.load.return_value = {
+        "general": {"default_provider": "openai"},
+        "providers": {"openai": {"model": "gpt-4", "key_ref": "secret/openai"}},
+        "prompts": {"default_diff": "code_diff"},
+    }
+    prompt_port = mocker.Mock(spec=PromptPort)
+    prompt_port.find_by_name.return_value = Prompt(
+        name="code_diff",
+        content="Diff Prompt",
+        prompt_type=PromptType.CODE_DIFF,
+    )
+    llm_port = mocker.Mock(spec=LLMPort)
+
+    mocker.patch.object(
+        AdapterFactory, "create_config_port", return_value=config_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_prompt_port", return_value=prompt_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_llm_port", return_value=llm_port
+    )
+
     res = runner.invoke(app, ["review", "short", "invalid-hash-1234"])
     assert res.exit_code == 1
-    assert "Error: Invalid commit hash format" in res.output
+    assert "Error: Invalid commit reference: 'short'" in res.output
 
 
 def test_cli_provider_workflow(mocker) -> None:

@@ -29,7 +29,7 @@ class AppUpdater:
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         backup_path = self.config_file.with_name(f"config.toml.bak.{timestamp}")
         shutil.copy2(self.config_file, backup_path)
-        typer.echo(f"✓ Configuration backed up to {backup_path.name}.")
+        typer.secho(f"📂 [Backup] Configuration backed up to {backup_path.name}.", fg="green", bold=True)
 
     def check_git_repository(self) -> None:
         if not (self.install_dir / ".git").is_dir():
@@ -37,7 +37,7 @@ class AppUpdater:
             raise typer.Exit(code=1)
 
     def fetch_tags(self) -> None:
-        typer.echo("Fetching tags...")
+        typer.secho("🏷️ Fetching git tags...", fg="cyan")
         subprocess.run(  # noqa: S603
             [self.git_path, "fetch", "--tags", "--prune"],
             cwd=self.install_dir,
@@ -78,7 +78,7 @@ class AppUpdater:
             return self._get_origin_default_branch()
 
     def _get_origin_default_branch(self) -> str:
-        typer.echo("No tags found. Pulling latest code...")
+        typer.secho("⚠️ No tags found. Pulling latest code...", fg="yellow")
         try:
             res = subprocess.run(  # noqa: S603
                 [self.git_path, "symbolic-ref", "refs/remotes/origin/HEAD"],
@@ -93,7 +93,7 @@ class AppUpdater:
             return "origin/master"
 
     def checkout_target(self, target: str) -> None:
-        typer.echo(f"Checking out {target}...")
+        typer.secho(f"🔀 Checking out {target}...", fg="cyan")
         subprocess.run(  # noqa: S603
             [self.git_path, "checkout", target],
             cwd=self.install_dir,
@@ -104,7 +104,7 @@ class AppUpdater:
     def pull_if_needed(self, target: str) -> None:
         if not target.startswith("origin/"):
             return
-        typer.echo("Pulling latest changes...")
+        typer.secho("📥 Pulling latest changes...", fg="cyan")
         try:
             subprocess.run(  # noqa: S603
                 [self.git_path, "pull"],
@@ -114,10 +114,10 @@ class AppUpdater:
             )
         except subprocess.CalledProcessError as e:
             err_msg = e.stderr.strip() if e.stderr else str(e)
-            typer.echo(f"Warning: git pull failed: {err_msg}")
+            typer.secho(f"⚠️ Warning: git pull failed: {err_msg}", fg="yellow")
 
     def install_dependencies(self) -> None:
-        typer.echo("Installing updated dependencies...")
+        typer.secho("📦 Installing updated dependencies...", fg="cyan")
         subprocess.run(  # noqa: S603
             [self.poetry_path, "install", "--only", "main", "--no-interaction"],
             cwd=self.install_dir,
@@ -125,7 +125,7 @@ class AppUpdater:
         )
 
     def run_migrations(self, python_exe: str) -> None:
-        typer.echo("Running configuration updates/migrations...")
+        typer.secho("⚙️ Running configuration updates/migrations...", fg="cyan")
         subprocess.run(  # noqa: S603
             [python_exe, "-m", "commit_builder", "update"],
             cwd=self.install_dir,
@@ -133,7 +133,7 @@ class AppUpdater:
         )
 
     def verify_version(self, python_exe: str) -> None:
-        typer.echo("Verifying installation version...")
+        typer.secho("🔍 Verifying installation version...", fg="cyan")
         subprocess.run(  # noqa: S603
             [python_exe, "-m", "commit_builder", "version"],
             cwd=self.install_dir,
@@ -161,7 +161,7 @@ def _run_schema_migration() -> None:
         factory = AdapterFactory()
         config_port: ConfigPort = factory.create_config_port()
         config_port.load()
-        typer.echo("Configuration validated and updated to the latest schema version.")
+        typer.secho("✅ Configuration validated and updated to the latest schema version.", fg="green", bold=True)
     except Exception as e:
         print_error(f"Failed to update configuration: {e}")
         raise typer.Exit(code=1) from e
@@ -183,7 +183,7 @@ def _run_full_update(version: str) -> None:
         python_exe = str(install_dir / ".venv" / "bin" / "python")
         updater.run_migrations(python_exe)
         updater.verify_version(python_exe)
-        typer.echo(f"✓ CommitBuilder successfully updated to {target}.")
+        typer.secho(f"🎉 CommitBuilder successfully updated to {target}.", fg="green", bold=True)
     except Exception as e:
         print_error(f"Update failed: {e}")
         raise typer.Exit(code=1) from e

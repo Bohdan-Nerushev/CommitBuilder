@@ -1,12 +1,9 @@
-import re
 
 import typer
 
 from commit_builder.application import ReviewCommitsRequest, ReviewCommitsUseCase
 from commit_builder.cli.formatters import print_error, print_llm_response
 from commit_builder.infrastructure.factories import AdapterFactory
-
-HASH_REGEX = re.compile(r"^[a-fA-F0-9]{7,40}$")
 
 
 def review_command(
@@ -17,10 +14,6 @@ def review_command(
         None, "--prompt", help="Override prompt name"
     ),
 ) -> None:
-    if not HASH_REGEX.match(hash1) or not HASH_REGEX.match(hash2):
-        print_error("Invalid commit hash format")
-        raise typer.Exit(code=1)
-
     factory = AdapterFactory()
     git_port = factory.create_git_port()
 

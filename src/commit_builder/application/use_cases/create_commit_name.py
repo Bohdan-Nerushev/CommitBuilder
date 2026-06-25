@@ -1,5 +1,7 @@
 from typing import Any
 
+import structlog
+
 from commit_builder.application.dto.create_request import CreateCommitNameRequest
 from commit_builder.application.dto.llm_response_dto import LLMResponseDTO
 from commit_builder.domain.entities.prompt import Prompt
@@ -14,6 +16,8 @@ from commit_builder.domain.ports.git_port import GitPort
 from commit_builder.domain.ports.llm_port import LLMPort
 from commit_builder.domain.ports.prompt_port import PromptPort
 from commit_builder.domain.value_objects.llm_request import LLMRequest
+
+logger = structlog.get_logger()
 
 
 class CreateCommitNameUseCase:
@@ -30,16 +34,27 @@ class CreateCommitNameUseCase:
         self._config_port = config_port
 
     def execute(self, request: CreateCommitNameRequest) -> LLMResponseDTO:
+        logger.info(
+            "Starting commit name generation",
+            provider_override=request.ai_override,
+            prompt_override=request.prompt_override,
+            with_review=request.with_review,
+        )
+
         if not self._git_port.is_git_repository():
+            logger.error("Git repository not found")
             raise GitRepositoryNotFoundError("Not a git repository")
 
-        config = self._config_port.load()
-        provider = self._get_provider(config, request.ai_override)
-
-        prompt_name = request.prompt_override or config.get(
-            "prompts", {}
-        ).get("default_commit", "commit_naming")
-        prompt = self._get_prompt(prompt_name)
+        try:
+            config = self._config_port.load()
+            provider = self._get_provider(config, request.ai_override)
+            prompt_name = request.prompt_override or config.get(
+                "prompts", {}
+            ).get("default_commit", "commit_naming")
+            prompt = self._get_prompt(prompt_name)
+        except Exception as e:
+            logger.error("Failed to load provider or prompt configuration", error=str(e))
+            raise
 
         changes = self._git_port.get_changes()
         if changes.staged_diff.strip():
@@ -60,7 +75,19 @@ class CreateCommitNameUseCase:
             user_description=request.user_description,
         )
 
-        res = self._llm_port.send_request(llm_request)
+        logger.info(
+            "Sending commit name request to LLM",
+            provider=provider.name,
+            model=provider.model,
+            prompt_name=prompt.name,
+        )
+
+        try:
+            res = self._llm_port.send_request(llm_request)
+        except Exception as e:
+            logger.error("LLM request failed during commit name generation", error=str(e))
+            raise
+
         tokens = res.tokens_used
         duration = res.duration_ms
         content = res.content
@@ -83,6 +110,14 @@ class CreateCommitNameUseCase:
             elif review_res.tokens_used is not None:
                 tokens = review_res.tokens_used
             duration += review_res.duration_ms
+
+        logger.info(
+            "Successfully generated commit name",
+            model_used=provider.model,
+            prompt_used=prompt.name,
+            tokens_used=tokens,
+            duration_ms=duration,
+        )
 
         return LLMResponseDTO(
             content=content,

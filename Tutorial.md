@@ -86,7 +86,7 @@ cb provider select --name openai
 ### Updating a provider
 To update the model or API key for a provider without deleting and recreating it:
 ```bash
-cb provider update --name gemini --model gemini/gemini-2.5-flash
+cb provider update --name gemini --model gemini/gemini-2.5-flash --key <your_new_api_key>
 ```
 
 ---
@@ -123,12 +123,6 @@ feat(app): add hello world print statement
 You can generate a commit name and get feedback on code quality/security issues in a single step using the `--review` or `-rev` option:
 ```bash
 cb create name --review
-```
-
-### Verbose diagnostics
-To view token counts and response latency:
-```bash
-cb create name -v
 ```
 
 ---

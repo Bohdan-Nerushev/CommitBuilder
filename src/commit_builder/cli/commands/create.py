@@ -28,7 +28,7 @@ def input_with_timeout(prompt: str, timeout: float = 10.0) -> str | None:
                 return sys.stdin.readline().strip()
         except (OSError, ValueError, AttributeError):
             return sys.stdin.readline().strip()
-        print("\nTimeout reached. Proceeding...")
+        print("\n⚠️ Timeout reached. Proceeding...")
         return None
 
     try:
@@ -46,7 +46,7 @@ def input_with_timeout(prompt: str, timeout: float = 10.0) -> str | None:
                 elapsed = time.time() - start_time
                 remaining = timeout - elapsed
                 if remaining <= 0:
-                    print("\nTimeout reached. Proceeding...")
+                    print("\n⚠️ Timeout reached. Proceeding...")
                     return None
             else:
                 remaining = None
@@ -112,7 +112,7 @@ def create_name(
         print_error("Not a git repository")
         raise typer.Exit(code=1)
 
-    user_desc = input_with_timeout("Describe the purpose of the changes (optional): ", 10.0)
+    user_desc = input_with_timeout("❓ Describe the purpose of the changes (optional): ", 10.0)
 
     llm_port = factory.create_llm_port()
     prompt_port = factory.create_prompt_port()

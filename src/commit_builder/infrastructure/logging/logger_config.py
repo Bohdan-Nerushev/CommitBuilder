@@ -18,8 +18,11 @@ def configure_logging(debug: bool = False) -> None:
         backupCount=_BACKUP_COUNT,
     )
     logging.basicConfig(level=log_level, handlers=[handler])
+    logging.getLogger("LiteLLM").setLevel(logging.WARNING)
+    logging.getLogger("litellm").setLevel(logging.WARNING)
     structlog.configure(
         processors=[
+            structlog.contextvars.merge_contextvars,
             structlog.stdlib.add_log_level,
             structlog.stdlib.add_logger_name,
             structlog.processors.TimeStamper(fmt="iso"),

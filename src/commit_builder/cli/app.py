@@ -1,5 +1,6 @@
-import logging
+import uuid
 
+import structlog.contextvars
 import typer
 
 from commit_builder.cli.commands.create import app as create_app
@@ -9,6 +10,7 @@ from commit_builder.cli.commands.review import review_command
 from commit_builder.cli.commands.uninstall import uninstall_command
 from commit_builder.cli.commands.update import update_command
 from commit_builder.cli.commands.version_cmd import version_command
+from commit_builder.infrastructure.logging import configure_logging
 
 app = typer.Typer(name="commit-builder", help="AI-powered git commit assistant")
 
@@ -25,5 +27,7 @@ app.command(name="uninstall")(uninstall_command)
 def main(
     debug: bool = typer.Option(False, "--debug", help="Enable debug logging")
 ) -> None:
-    if debug:
-        logging.getLogger().setLevel(logging.DEBUG)
+    configure_logging(debug=debug)
+    correlation_id = str(uuid.uuid4())
+    structlog.contextvars.bind_contextvars(correlation_id=correlation_id)
+
