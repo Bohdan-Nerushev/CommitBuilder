@@ -15,14 +15,20 @@ class LiteLLMAdapter:
     _CONNECT_TIMEOUT: float = 10.0
     _READ_TIMEOUT: float = 120.0
     _MAX_RETRIES: int = 3
+    _MAX_USER_MESSAGE_LEN: int = 380000
+    _MAX_USER_DESCRIPTION_LEN: int = 20000
 
     def __init__(self, secret_port: SecretPort) -> None:
         self._secret_port = secret_port
 
     def send_request(self, request: LLMRequest) -> LLMResponse:
-        if len(request.user_message) > 10000:
+        if len(request.user_message) > self._MAX_USER_MESSAGE_LEN:
             raise ValueError(
-                "User message exceeds maximum allowed length of 10000 characters"
+                f"User message exceeds maximum allowed length of {self._MAX_USER_MESSAGE_LEN} characters"
+            )
+        if request.user_description and len(request.user_description) > self._MAX_USER_DESCRIPTION_LEN:
+            raise ValueError(
+                f"User description exceeds maximum allowed length of {self._MAX_USER_DESCRIPTION_LEN} characters"
             )
 
         api_key = self._secret_port.retrieve(

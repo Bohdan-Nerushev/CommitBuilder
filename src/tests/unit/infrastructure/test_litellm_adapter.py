@@ -59,17 +59,31 @@ def test_litellm_adapter_send_request() -> None:
 
 def test_litellm_adapter_validation_guard() -> None:
     provider = Provider(name="openai", model="openai/gpt-4o", key_ref="openai")
-    request = LLMRequest(
+    
+    # Test user_message exceeds limit
+    request_msg = LLMRequest(
         provider=provider,
         system_prompt="System prompt",
-        user_message="a" * 10001,
+        user_message="a" * 380001,
         user_description="Desc",
     )
     adapter = LiteLLMAdapter(secret_port=MockSecretPort())
     with pytest.raises(
         ValueError, match="User message exceeds maximum allowed length"
     ):
-        adapter.send_request(request)
+        adapter.send_request(request_msg)
+
+    # Test user_description exceeds limit
+    request_desc = LLMRequest(
+        provider=provider,
+        system_prompt="System prompt",
+        user_message="git diff",
+        user_description="d" * 20001,
+    )
+    with pytest.raises(
+        ValueError, match="User description exceeds maximum allowed length"
+    ):
+        adapter.send_request(request_desc)
 
 
 def test_send_request_on_timeout_raises_llm_timeout_error(mocker) -> None:
