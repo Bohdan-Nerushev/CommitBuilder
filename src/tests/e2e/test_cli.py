@@ -465,3 +465,125 @@ def test_cli_provider_update(mocker) -> None:
     config_port.save.assert_called()
 
 
+def test_cli_create_name_with_copy_success(mocker) -> None:
+    git_port = mocker.Mock(spec=GitPort)
+    git_port.is_git_repository.return_value = True
+    git_port.get_changes.return_value = GitChange(
+        status="M file.py", diff="diff content", staged_diff=""
+    )
+
+    config_port = mocker.Mock(spec=ConfigPort)
+    config_port.load.return_value = {
+        "general": {"default_provider": "gemini"},
+        "providers": {
+            "gemini": {"model": "gemini/gemini-3.1-flash-lite", "key_ref": "secret/gemini"}
+        },
+        "prompts": {"default_commit": "commit_naming"},
+    }
+
+    prompt_port = mocker.Mock(spec=PromptPort)
+    prompt_port.find_by_name.return_value = Prompt(
+        name="commit_naming",
+        content="System Commit Prompt",
+        prompt_type=PromptType.COMMIT_NAME,
+    )
+
+    llm_port = mocker.Mock(spec=LLMPort)
+    llm_port.send_request.return_value = LLMResponse(
+        content="feat: add CLI commands",
+        model_used="gemini/gemini-3.1-flash-lite",
+        prompt_used="commit_naming",
+        tokens_used=12,
+        duration_ms=150,
+    )
+
+    mocker.patch.object(
+        AdapterFactory, "create_git_port", return_value=git_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_config_port", return_value=config_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_prompt_port", return_value=prompt_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_llm_port", return_value=llm_port
+    )
+
+    # Mock clipboard utilities
+    mock_shutil_which = mocker.patch("shutil.which")
+    mock_subprocess_run = mocker.patch("subprocess.run")
+
+    # Simulate xclip being available
+    def mock_which(cmd):
+        if cmd == "xclip":
+            return "/usr/bin/xclip"
+        return None
+    mock_shutil_which.side_effect = mock_which
+
+    res = runner.invoke(app, ["create", "name"], input="Refactoring tests\n")
+    assert res.exit_code == 0
+    assert "feat: add CLI commands" in res.output
+    assert "Commit command copied to clipboard!" in res.output
+
+    mock_subprocess_run.assert_called_once_with(
+        ["xclip", "-selection", "clipboard"],
+        input=b"feat: add CLI commands",
+        check=True
+    )
+
+
+def test_cli_create_name_with_no_copy(mocker) -> None:
+    git_port = mocker.Mock(spec=GitPort)
+    git_port.is_git_repository.return_value = True
+    git_port.get_changes.return_value = GitChange(
+        status="M file.py", diff="diff content", staged_diff=""
+    )
+
+    config_port = mocker.Mock(spec=ConfigPort)
+    config_port.load.return_value = {
+        "general": {"default_provider": "gemini"},
+        "providers": {
+            "gemini": {"model": "gemini/gemini-3.1-flash-lite", "key_ref": "secret/gemini"}
+        },
+        "prompts": {"default_commit": "commit_naming"},
+    }
+
+    prompt_port = mocker.Mock(spec=PromptPort)
+    prompt_port.find_by_name.return_value = Prompt(
+        name="commit_naming",
+        content="System Commit Prompt",
+        prompt_type=PromptType.COMMIT_NAME,
+    )
+
+    llm_port = mocker.Mock(spec=LLMPort)
+    llm_port.send_request.return_value = LLMResponse(
+        content="feat: add CLI commands",
+        model_used="gemini/gemini-3.1-flash-lite",
+        prompt_used="commit_naming",
+        tokens_used=12,
+        duration_ms=150,
+    )
+
+    mocker.patch.object(
+        AdapterFactory, "create_git_port", return_value=git_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_config_port", return_value=config_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_prompt_port", return_value=prompt_port
+    )
+    mocker.patch.object(
+        AdapterFactory, "create_llm_port", return_value=llm_port
+    )
+
+    mock_shutil_which = mocker.patch("shutil.which")
+
+    res = runner.invoke(app, ["create", "name", "--no-copy"], input="Refactoring tests\n")
+    assert res.exit_code == 0
+    assert "feat: add CLI commands" in res.output
+    assert "Commit command copied to clipboard!" not in res.output
+    mock_shutil_which.assert_not_called()
+
+

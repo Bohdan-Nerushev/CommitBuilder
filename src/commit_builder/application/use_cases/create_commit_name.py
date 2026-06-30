@@ -57,6 +57,16 @@ class CreateCommitNameUseCase:
             raise
 
         changes = self._git_port.get_changes()
+        if changes.is_empty() and (not request.user_description or not request.user_description.strip()):
+            logger.info("No changes detected and no user description provided, skipping LLM request")
+            return LLMResponseDTO(
+                content="There were no changes in Git, so there’s nothing to commit 😊",
+                model_used=provider.model,
+                prompt_used=prompt.name,
+                tokens_used=0,
+                duration_ms=0,
+            )
+
         if changes.staged_diff.strip():
             user_message = (
                 f"Status:\n{changes.status}\n\n"

@@ -1,7 +1,11 @@
 import select
+import shutil
+import subprocess
 import sys
 import termios
 import time
+
+from rich.console import Console
 
 import typer
 
@@ -103,6 +107,9 @@ def create_name(
     verbose: bool = typer.Option(
         False, "--verbose", "-v", help="Verbose output"
     ),
+    copy: bool = typer.Option(
+        True, "--copy/--no-copy", help="Automatically copy generated commit command to clipboard"
+    ),
 ) -> None:
     factory = AdapterFactory()
     git_port = factory.create_git_port()
@@ -134,6 +141,37 @@ def create_name(
     try:
         res = use_case.execute(req)
         print_llm_response(res)
+
+        if copy and res.content != "There were no changes in Git, so there’s nothing to commit 😊":
+            def copy_to_clipboard(text: str) -> bool:
+                if shutil.which("wl-copy"):
+                    try:
+                        subprocess.run(["wl-copy"], input=text.encode("utf-8"), check=True)
+                        return True
+                    except Exception:
+                        pass
+                if shutil.which("xclip"):
+                    try:
+                        subprocess.run(["xclip", "-selection", "clipboard"], input=text.encode("utf-8"), check=True)
+                        return True
+                    except Exception:
+                        pass
+                if shutil.which("xsel"):
+                    try:
+                        subprocess.run(["xsel", "-clipboard", "-input"], input=text.encode("utf-8"), check=True)
+                        return True
+                    except Exception:
+                        pass
+                if shutil.which("pbcopy"):
+                    try:
+                        subprocess.run(["pbcopy"], input=text.encode("utf-8"), check=True)
+                        return True
+                    except Exception:
+                        pass
+                return False
+
+            if copy_to_clipboard(res.content):
+                Console().print("[bold green]📋 Commit command copied to clipboard![/bold green]\n")
     except Exception as e:
         print_error(str(e))
         raise typer.Exit(code=1) from e

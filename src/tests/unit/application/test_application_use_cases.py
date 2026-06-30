@@ -40,9 +40,9 @@ def test_create_commit_name_success(mocker) -> None:
     )
 
     config_port.load.return_value = {
-        "general": {"default_provider": "openai"},
+        "general": {"default_provider": "gemini"},
         "providers": {
-            "openai": {"model": "gpt-4", "key_ref": "secret/openai"}
+            "gemini": {"model": "gemini/gemini-3.1-flash-lite", "key_ref": "secret/gemini"}
         },
         "prompts": {"default_commit": "commit_naming"},
     }
@@ -53,7 +53,7 @@ def test_create_commit_name_success(mocker) -> None:
 
     llm_port.send_request.return_value = LLMResponse(
         content="feat: add tests",
-        model_used="gpt-4",
+        model_used="gemini/gemini-3.1-flash-lite",
         prompt_used="commit_naming",
         tokens_used=10,
         duration_ms=100,
@@ -64,14 +64,14 @@ def test_create_commit_name_success(mocker) -> None:
     res = use_case.execute(req)
 
     assert res.content == "feat: add tests"
-    assert res.model_used == "gpt-4"
+    assert res.model_used == "gemini/gemini-3.1-flash-lite"
     assert res.tokens_used == 10
     assert res.duration_ms == 100
     git_port.is_git_repository.assert_called_once()
     git_port.get_changes.assert_called_once()
 
 
-def test_execute_with_empty_git_changes_still_succeeds(mocker) -> None:
+def test_execute_with_empty_git_changes_returns_no_changes_message(mocker) -> None:
     git_port = mocker.Mock(spec=GitPort)
     llm_port = mocker.Mock(spec=LLMPort)
     prompt_port = mocker.Mock(spec=PromptPort)
@@ -83,9 +83,9 @@ def test_execute_with_empty_git_changes_still_succeeds(mocker) -> None:
     )
 
     config_port.load.return_value = {
-        "general": {"default_provider": "openai"},
+        "general": {"default_provider": "gemini"},
         "providers": {
-            "openai": {"model": "gpt-4", "key_ref": "secret/openai"}
+            "gemini": {"model": "gemini/gemini-3.1-flash-lite", "key_ref": "secret/gemini"}
         },
         "prompts": {"default_commit": "commit_naming"},
     }
@@ -94,20 +94,15 @@ def test_execute_with_empty_git_changes_still_succeeds(mocker) -> None:
         name="commit_naming", content="System Prompt Content", prompt_type=PromptType.COMMIT_NAME
     )
 
-    llm_port.send_request.return_value = LLMResponse(
-        content="feat: initial commit",
-        model_used="gpt-4",
-        prompt_used="commit_naming",
-        tokens_used=5,
-        duration_ms=80,
-    )
-
     use_case = CreateCommitNameUseCase(git_port, llm_port, prompt_port, config_port)
     req = CreateCommitNameRequest()
     res = use_case.execute(req)
 
-    assert res.content == "feat: initial commit"
-    assert res.model_used == "gpt-4"
+    assert res.content == "There were no changes in Git, so there’s nothing to commit 😊"
+    assert res.model_used == "gemini/gemini-3.1-flash-lite"
+    assert res.tokens_used == 0
+    assert res.duration_ms == 0
+    llm_port.send_request.assert_not_called()
 
 
 def test_create_commit_name_not_git_repo(mocker) -> None:
@@ -137,9 +132,9 @@ def test_create_commit_name_with_review(mocker) -> None:
     )
 
     config_port.load.return_value = {
-        "general": {"default_provider": "openai"},
+        "general": {"default_provider": "gemini"},
         "providers": {
-            "openai": {"model": "gpt-4", "key_ref": "secret/openai"}
+            "gemini": {"model": "gemini/gemini-3.1-flash-lite", "key_ref": "secret/gemini"}
         },
         "prompts": {
             "default_commit": "commit_naming",
@@ -170,7 +165,7 @@ def test_create_commit_name_with_review(mocker) -> None:
         if request.system_prompt == "System Commit Prompt":
             return LLMResponse(
                 content="feat: add review",
-                model_used="gpt-4",
+                model_used="gemini/gemini-3.1-flash-lite",
                 prompt_used="commit_naming",
                 tokens_used=10,
                 duration_ms=100,
@@ -178,7 +173,7 @@ def test_create_commit_name_with_review(mocker) -> None:
         elif request.system_prompt == "System Review Prompt":
             return LLMResponse(
                 content="No issues found.",
-                model_used="gpt-4",
+                model_used="gemini/gemini-3.1-flash-lite",
                 prompt_used="code_review",
                 tokens_used=15,
                 duration_ms=120,
@@ -210,9 +205,9 @@ def test_review_commits_success(mocker) -> None:
     git_port.get_diff_between_commits.return_value = "diff between hash1 and hash2"
 
     config_port.load.return_value = {
-        "general": {"default_provider": "openai"},
+        "general": {"default_provider": "gemini"},
         "providers": {
-            "openai": {"model": "gpt-4", "key_ref": "secret/openai"}
+            "gemini": {"model": "gemini/gemini-3.1-flash-lite", "key_ref": "secret/gemini"}
         },
         "prompts": {"default_diff": "code_diff"},
     }
@@ -223,7 +218,7 @@ def test_review_commits_success(mocker) -> None:
 
     llm_port.send_request.return_value = LLMResponse(
         content="Review comments here",
-        model_used="gpt-4",
+        model_used="gemini/gemini-3.1-flash-lite",
         prompt_used="code_diff",
         tokens_used=50,
         duration_ms=300,
@@ -234,7 +229,7 @@ def test_review_commits_success(mocker) -> None:
     res = use_case.execute(req)
 
     assert res.content == "Review comments here"
-    assert res.model_used == "gpt-4"
+    assert res.model_used == "gemini/gemini-3.1-flash-lite"
     git_port.get_diff_between_commits.assert_called_once_with("hash1", "hash2")
 
 
@@ -261,15 +256,15 @@ def test_run_custom_prompt_success(mocker) -> None:
     config_port = mocker.Mock(spec=ConfigPort)
 
     config_port.load.return_value = {
-        "general": {"default_provider": "openai"},
+        "general": {"default_provider": "gemini"},
         "providers": {
-            "openai": {"model": "gpt-4", "key_ref": "secret/openai"}
+            "gemini": {"model": "gemini/gemini-3.1-flash-lite", "key_ref": "secret/gemini"}
         },
     }
 
     llm_port.send_request.return_value = LLMResponse(
         content="Custom response",
-        model_used="gpt-4",
+        model_used="gemini/gemini-3.1-flash-lite",
         prompt_used="custom",
         tokens_used=5,
         duration_ms=50,
@@ -280,7 +275,7 @@ def test_run_custom_prompt_success(mocker) -> None:
     res = use_case.execute(req)
 
     assert res.content == "Custom response"
-    assert res.model_used == "gpt-4"
+    assert res.model_used == "gemini/gemini-3.1-flash-lite"
 
 
 # --- ManageProviderUseCase Tests ---
@@ -291,11 +286,11 @@ def test_manage_provider_use_case(mocker) -> None:
     secret_port = mocker.Mock(spec=SecretPort)
 
     config_port.load.return_value = {
-        "general": {"default_provider": "openai"},
+        "general": {"default_provider": "gemini"},
         "providers": {
-            "openai": {
-                "model": "gpt-4",
-                "key_ref": "commit-builder/openai",
+            "gemini": {
+                "model": "gemini/gemini-3.1-flash-lite",
+                "key_ref": "commit-builder/gemini",
                 "is_default": True,
             }
         },
@@ -307,7 +302,7 @@ def test_manage_provider_use_case(mocker) -> None:
     res_list = use_case.execute(ManageProviderRequest(action="list"))
     assert isinstance(res_list, list)
     assert len(res_list) == 1
-    assert res_list[0].name == "openai"
+    assert res_list[0].name == "gemini"
 
     # Test add
     res_add = use_case.execute(
