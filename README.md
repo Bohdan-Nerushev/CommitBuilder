@@ -155,7 +155,7 @@ Here is a complete list of all commands, their arguments, options, and descripti
 | `cb version` | None | None | Display the current installed version of CommitBuilder. |
 | `cb update` | `[TAG]` (Optional) | `--latest` | Pull code changes from git, update dependencies, backup config, and run migrations. |
 | `cb uninstall` | None | None | Completely uninstall the application, clean up system directories, configurations, logs, and optionally clear keyring API keys. |
-| `cb create name` | None | `--review` / `-rev`, `--ai TEXT`, `--prompt TEXT`, `--verbose` / `-v` | Analyze staged changes and generate a Conventional Commit name. Can optionally review the changes. |
+| `cb create name` | None | `--review` / `-rev`, `--ai TEXT`, `--prompt TEXT`, `--verbose` / `-v`, `--copy` / `--no-copy` | Analyze staged changes and generate a Conventional Commit name. Can optionally review the changes. |
 | `cb review` | `<hash1>`, `<hash2>` (Required) | `--ai TEXT`, `--prompt TEXT` | Perform a code review comparing the diff between two commits. |
 | `cb provider add` | None | `--name TEXT` (Required), `--model TEXT` (Required), `--key TEXT` (Required), `--default` | Register a new AI provider (key is encrypted). |
 | `cb provider list` | None | None | List all registered AI providers and indicate the default provider. |
@@ -188,12 +188,13 @@ Generate a Conventional Commit name based on the current Git diff.
 cb create name [OPTIONS]
 ```
 
-| Option              | Description                    |
-|---------------------|--------------------------------|
-| `--review`, `-rev`  | Also run code review on diff   |
-| `--ai TEXT`         | Override the default provider   |
-| `--prompt TEXT`     | Override the prompt template    |
-| `--verbose`, `-v`   | Show detailed output (tokens, duration) |
+| Option                 | Description                    |
+|------------------------|--------------------------------|
+| `--review`, `-rev`     | Also run code review on diff   |
+| `--ai TEXT`            | Override the default provider   |
+| `--prompt TEXT`        | Override the prompt template    |
+| `--verbose`, `-v`      | Show detailed output (tokens, duration) |
+| `--copy` / `--no-copy` | Automatically copy generated commit command to clipboard (default: enabled) |
 
 ### `review`
 
@@ -434,12 +435,15 @@ Verbose mode displays the model used, token consumption, and response time.
 
 **Using the generated name in a Git commit:**
 
-CommitBuilder outputs the suggested commit name to the terminal. You can then use it in your Git workflow:
+By default, CommitBuilder automatically copies the generated `git commit` command directly to your system clipboard (supporting Wayland, X11, and macOS). You can immediately paste it into your terminal using `Ctrl+Shift+V` or `Cmd+V`.
 
+To disable this behavior and prevent copying to the clipboard, use the `--no-copy` option:
 ```bash
-# Copy the suggested name and create a commit
-git commit -m "feat(auth): implement JWT token refresh mechanism"
+cb create name --no-copy
 ```
+
+If clipboard integration is disabled or not supported in your environment, you can copy the command manually from the console output.
+
 
 ### 4. Running Code Review Between Commits
 

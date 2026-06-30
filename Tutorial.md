@@ -125,6 +125,20 @@ You can generate a commit name and get feedback on code quality/security issues 
 cb create name --review
 ```
 
+### Automatic Clipboard Integration
+To save you time and prevent accidentally copying the decorative terminal borders, CommitBuilder automatically copies the final `git commit` command directly to your system clipboard (supporting Wayland, X11, and macOS).
+
+Upon successful copy, you will see a confirmation message:
+```
+📋 Commit command copied to clipboard!
+```
+You can immediately paste the command into your terminal using `Ctrl+Shift+V` or `Cmd+V`.
+
+To disable this behavior and bypass copying to the clipboard, use the `--no-copy` option:
+```bash
+cb create name --no-copy
+```
+
 ---
 
 ## Step 5: Performing Code Reviews between Commits
