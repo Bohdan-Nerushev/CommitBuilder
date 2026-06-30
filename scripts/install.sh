@@ -6,9 +6,14 @@ INSTALL_DIR="/opt/commit-builder"
 PYTHON_MIN="3.12"
 REPO_URL="https://gitlab.example.com/team/commit-builder.git"
 
-# Detect the actual user when run with sudo
+# Detect the actual user and their group/home directory when run with sudo
 REAL_USER="${SUDO_USER:-$USER}"
-REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+if command -v getent &> /dev/null; then
+    REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+else
+    REAL_HOME=$(eval echo "~$REAL_USER")
+fi
+REAL_GROUP=$(id -gn "$REAL_USER")
 
 CONFIG_DIR="$REAL_HOME/.config/commit-builder"
 LOG_DIR="$REAL_HOME/.local/share/commit-builder/logs"
@@ -52,10 +57,10 @@ check_git() {
 setup_dirs() {
     echo "Setting up directories..."
     mkdir -p "$INSTALL_DIR"
-    chown -R "$REAL_USER:$REAL_USER" "$INSTALL_DIR"
+    chown -R "$REAL_USER:$REAL_GROUP" "$INSTALL_DIR"
     
     mkdir -p "$CONFIG_DIR" "$LOG_DIR"
-    chown -R "$REAL_USER:$REAL_USER" "$CONFIG_DIR" "$(dirname "$LOG_DIR")"
+    chown -R "$REAL_USER:$REAL_GROUP" "$CONFIG_DIR" "$(dirname "$LOG_DIR")"
 }
 
 clone_repo() {
@@ -71,7 +76,7 @@ clone_repo() {
         fi
         git clone "$REPO_URL" "$INSTALL_DIR"
     fi
-    chown -R "$REAL_USER:$REAL_USER" "$INSTALL_DIR"
+    chown -R "$REAL_USER:$REAL_GROUP" "$INSTALL_DIR"
     
     # Configure git safe directory to prevent exit code 128 ownership issues
     if command -v git &> /dev/null; then
@@ -106,11 +111,12 @@ exec "$APP_HOME/.venv/bin/python" \
     "$@"
 EOF
     chmod +x "$INSTALL_DIR/bin/commit-builder"
-    chown "$REAL_USER:$REAL_USER" "$INSTALL_DIR/bin/commit-builder"
+    chown "$REAL_USER:$REAL_GROUP" "$INSTALL_DIR/bin/commit-builder"
 }
 
 create_symlinks() {
     echo "Creating symlinks in /usr/local/bin..."
+    mkdir -p "/usr/local/bin"
     sudo ln -sf "$INSTALL_DIR/bin/commit-builder" "/usr/local/bin/commit-builder"
     sudo ln -sf "$INSTALL_DIR/bin/commit-builder" "/usr/local/bin/cb"
 }
@@ -120,7 +126,7 @@ init_config() {
     if [ ! -f "$CONFIG_DIR/config.toml" ]; then
         cat << 'EOF' > "$CONFIG_DIR/config.toml"
 [general]
-version = "0.1.0"
+version = "0.2.1"
 config_version = 1
 default_provider = ""
 
@@ -131,7 +137,7 @@ default_commit = "commit_naming"
 default_review = "code_review"
 default_diff = "code_diff"
 EOF
-        chown "$REAL_USER:$REAL_USER" "$CONFIG_DIR/config.toml"
+        chown "$REAL_USER:$REAL_GROUP" "$CONFIG_DIR/config.toml"
     fi
 }
 

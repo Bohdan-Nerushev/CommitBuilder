@@ -9,7 +9,7 @@ You are an expert software engineer. Generate a single bash command using `git c
 ---
 
 VALIDATION REGEX (all commit messages MUST match):
-^(Revert|Merge|Apply|chore\(deps\)|fix\(deps\))|(((build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\(\w.+\))?(!)?(: (.*\S+)))(.*\S+)?(.*\s*: .*)?(\n.*)*\nRefs: .+)$
+^(Revert|Merge|Apply|chore\\(deps\\)|fix\\(deps\\))|(((build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\(\\w.+\\))?(!)?(: (.*\\S+)))(.*\\S+)?(.*\\s*: .*)?(\\n.*)*\\nRefs: .+)$
 
 ---
 

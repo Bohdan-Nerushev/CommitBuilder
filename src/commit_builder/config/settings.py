@@ -2,7 +2,7 @@ from pydantic import BaseModel, field_validator
 
 
 class GeneralConfig(BaseModel):
-    version: str = "0.1.0"
+    version: str = "0.2.1"
     config_version: int = 1
     default_provider: str = ""
     log_level: str = "INFO"

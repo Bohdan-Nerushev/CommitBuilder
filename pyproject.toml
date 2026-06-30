@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "commit-builder"
-version = "0.1.0"
+version = "0.2.1"
 description = "AI-powered CLI for commit naming and code review"
 authors = []
 packages = [{include = "commit_builder", from = "src"}]

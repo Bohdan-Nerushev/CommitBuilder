@@ -11,7 +11,7 @@ def test_load_creates_default_config_if_not_exists(tmp_path) -> None:
     adapter = TomlConfigAdapter(config_file=config_file)
 
     data = adapter.load()
-    assert data["general"]["version"] == "0.1.0"
+    assert data["general"]["version"] == "0.2.1"
     assert data["general"]["config_version"] == 1
     assert config_file.exists()
 
@@ -39,7 +39,7 @@ def test_migration_v1_to_v2(tmp_path, mocker) -> None:
 
     old_data = {
         "general": {
-            "version": "0.1.0",
+            "version": "0.2.1",
             "config_version": 1,
             "default_provider": "openai",
         },
