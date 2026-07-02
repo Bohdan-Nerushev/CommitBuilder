@@ -62,6 +62,7 @@ def test_get_changes_workflow(temp_git_repo: Path) -> None:
     assert changes.diff == ""
     assert changes.staged_diff == ""
     assert len(changes.files_changed) == 0
+    assert changes.branch != ""
 
     test_file = temp_git_repo / "test.txt"
     test_file.write_text("hello world\n")

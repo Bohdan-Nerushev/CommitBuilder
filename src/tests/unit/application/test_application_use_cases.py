@@ -36,7 +36,7 @@ def test_create_commit_name_success(mocker) -> None:
 
     git_port.is_git_repository.return_value = True
     git_port.get_changes.return_value = GitChange(
-        status="M file.py", diff="diff content", staged_diff=""
+        status="M file.py", diff="diff content", staged_diff="", branch="feature/ticket-123"
     )
 
     config_port.load.return_value = {
@@ -69,6 +69,10 @@ def test_create_commit_name_success(mocker) -> None:
     assert res.duration_ms == 100
     git_port.is_git_repository.assert_called_once()
     git_port.get_changes.assert_called_once()
+    
+    llm_port.send_request.assert_called_once()
+    sent_request = llm_port.send_request.call_args[0][0]
+    assert "Branch:\nfeature/ticket-123" in sent_request.user_message
 
 
 def test_execute_with_empty_git_changes_returns_no_changes_message(mocker) -> None:

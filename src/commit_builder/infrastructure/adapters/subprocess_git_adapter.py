@@ -39,6 +39,7 @@ class SubprocessGitAdapter:
         status = self._run("status", "--short")
         diff = self._run("diff")
         staged_diff = self._run("diff", "--staged")
+        branch = self._run("branch", "--show-current")
         changed_files = [
             line.strip().split()[-1]
             for line in status.splitlines()
@@ -49,6 +50,7 @@ class SubprocessGitAdapter:
             diff=diff,
             staged_diff=staged_diff,
             files_changed=tuple(changed_files),
+            branch=branch,
         )
 
     def get_diff_between_commits(self, hash1: str, hash2: str) -> str:

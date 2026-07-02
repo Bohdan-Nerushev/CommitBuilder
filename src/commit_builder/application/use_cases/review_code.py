@@ -58,11 +58,13 @@ class ReviewCodeUseCase:
         changes = self._git_port.get_changes()
         if changes.staged_diff.strip():
             user_message = (
+                f"Branch:\n{changes.branch}\n\n"
                 f"Status:\n{changes.status}\n\n"
                 f"Staged Diff:\n{changes.staged_diff}"
             )
         else:
             user_message = (
+                f"Branch:\n{changes.branch}\n\n"
                 f"Status:\n{changes.status}\n\n"
                 f"Diff:\n{changes.diff}"
             )
