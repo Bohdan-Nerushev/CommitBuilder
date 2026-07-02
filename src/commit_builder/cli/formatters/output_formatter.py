@@ -1,5 +1,5 @@
 from rich.console import Console
-from rich.panel import Panel
+from rich.rule import Rule
 
 from commit_builder.application.dto.llm_response_dto import LLMResponseDTO
 
@@ -7,14 +7,10 @@ console = Console()
 
 
 def print_llm_response(response: LLMResponseDTO) -> None:
-    panel = Panel(
-        response.content,
-        title="✨ Generated Content ✨",
-        border_style="bold green",
-        expand=False
-    )
     console.print()
-    console.print(panel)
+    console.print(Rule(title="✨ Generated Content ✨", style="bold green"))
+    console.print(response.content)
+    console.print(Rule(style="bold green"))
     console.print()
     console.print(f"[bold cyan]🤖 Model Used:[/bold cyan] {response.model_used}")
     console.print(f"[bold cyan]📝 Prompt Used:[/bold cyan] {response.prompt_used}")
