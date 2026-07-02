@@ -551,7 +551,7 @@ Example `config.toml`:
 
 ```toml
 [general]
-version = "0.2.1"
+version = "0.2.2"
 config_version = 1
 default_provider = "gemini"
 
