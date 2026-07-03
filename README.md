@@ -46,9 +46,9 @@ You can download and execute the installer globally using one of the following c
 curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/master/scripts/install.sh?ref_type=heads" | sudo bash
 ```
 
-**Specific Release Version (e.g., v0.1.1):**
+**Specific Release Version (e.g., v0.2.2):**
 ```bash
-curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/v0.1.1/scripts/install.sh?ref_type=tags" | sudo bash
+curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/v0.2.2/scripts/install.sh?ref_type=tags" | sudo bash
 ```
 
 ### Option: Local Installation (Poetry)
