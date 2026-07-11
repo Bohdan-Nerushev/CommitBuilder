@@ -55,6 +55,11 @@ cb provider add \
   --key "YOUR_OPENAI_KEY"
 ```
 
+> [!IMPORTANT]
+> Always wrap your API key in double quotes (`"..."`) to prevent the shell from interpreting special characters.
+
+The `--default` flag sets this provider as the active one for all subsequent commands. If you add a provider without `--default`, the first registered provider automatically becomes the default.
+
 ---
 
 ## Step 2: Managing your Registered Providers
@@ -68,7 +73,7 @@ cb provider list
 ```
 *Output Example:*
 ```
-                               AI Providers                                
+                                AI Providers                                
 ┏━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Default ┃ Name   ┃ Model                        ┃ Key Ref               ┃
 ┡━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━┩
@@ -88,6 +93,13 @@ To update the model or API key for a provider without deleting and recreating it
 ```bash
 cb provider update --name gemini --model gemini/gemini-2.5-flash --key <your_new_api_key>
 ```
+
+### Removing a provider
+To remove a provider and delete its configuration:
+```bash
+cb provider remove --name openai
+```
+This deletes the provider configuration and prompts you to choose whether to delete the securely stored API key from your system keyring.
 
 ---
 
@@ -119,10 +131,30 @@ cb create name
 feat(app): add hello world print statement
 ```
 
+During execution, you will be prompted to enter an optional description of your changes. This description helps the AI produce a more accurate commit name. If you do not type anything within 7 seconds, the tool proceeds without a description.
+
 ### Advanced Generation: Naming and Code Review combined
 You can generate a commit name and get feedback on code quality/security issues in a single step using the `--review` or `-rev` option:
 ```bash
 cb create name --review
+```
+
+### Overriding the AI Provider
+To override the default provider for a single naming command:
+```bash
+cb create name --ai openai
+```
+
+### Using a Custom Prompt Template
+To use a specific prompt template for naming:
+```bash
+cb create name --prompt my-custom-naming-style
+```
+
+### Verbose Output
+To display details about the model used, token consumption, and response time:
+```bash
+cb create name --verbose
 ```
 
 ### Automatic Clipboard Integration
@@ -153,6 +185,11 @@ cb review HEAD~1 HEAD
 You can override the model used for review:
 ```bash
 cb review HEAD~1 HEAD --ai openai
+```
+
+You can also override the prompt template used for the review:
+```bash
+cb review HEAD~1 HEAD --ai claude --prompt strict-security
 ```
 
 ---
@@ -188,6 +225,22 @@ Once modified, tell CommitBuilder to use your prompt:
 cb create name --prompt my_custom_naming
 ```
 
+### Creating a new custom prompt
+To create a new custom prompt template from scratch:
+```bash
+cb prompt create my-naming-style
+```
+This opens your default text editor (`$EDITOR`) where you can write the template.
+
+### Deleting a custom prompt
+To permanently delete a custom prompt template:
+```bash
+cb prompt delete my-naming-style
+```
+
+> [!NOTE]
+> System prompts (e.g., `commit_naming`, `code_review`, `code_diff`) cannot be edited or deleted.
+
 ---
 
 ## Step 7: Running Free-Form Queries
@@ -201,6 +254,11 @@ cb prompt run "Explain the SOLID principles in 3 bullet points."
 Specify a custom system prompt:
 ```bash
 cb prompt run "Check this code for memory leaks." --system-prompt "You are a C++ security auditor."
+```
+
+Override the AI provider:
+```bash
+cb prompt run "Translate to German: Hello World" --ai gemini
 ```
 
 ---
