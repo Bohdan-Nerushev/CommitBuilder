@@ -42,7 +42,7 @@ main() {
         if [ -z "$checkout_target" ]; then
             echo "No tags found. Pulling latest code..."
             local default_branch
-            default_branch=$(git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@' 2>/dev/null || echo "master")
+            default_branch=$(git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@' 2>/dev/null || echo "main")
             checkout_target="origin/$default_branch"
         fi
     else

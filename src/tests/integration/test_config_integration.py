@@ -13,7 +13,7 @@ def test_config_adapter_workflow(tmp_path) -> None:
     adapter = TomlConfigAdapter(config_file=config_file)
 
     data = adapter.load()
-    assert data["general"]["version"] == "0.2.2"
+    assert data["general"]["version"] == "0.2.3"
     assert data["general"]["config_version"] == 1
     assert config_file.exists()
 
@@ -57,7 +57,7 @@ def test_config_adapter_migration(tmp_path, mocker) -> None:
 
     old_data = {
         "general": {
-            "version": "0.2.2",
+            "version": "0.2.3",
             "config_version": 1,
             "default_provider": "openai",
         },

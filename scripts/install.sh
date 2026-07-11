@@ -4,7 +4,7 @@ set -euo pipefail
 APP_NAME="commit-builder"
 INSTALL_DIR="/opt/commit-builder"
 PYTHON_MIN="3.12"
-REPO_URL="https://gitlab.example.com/team/commit-builder.git"
+REPO_URL="https://github.com/Bohdan-Nerushev/CommitBuilder.git"
 
 # Detect the actual user and their group/home directory when run with sudo
 REAL_USER="${SUDO_USER:-$USER}"
@@ -126,7 +126,7 @@ init_config() {
     if [ ! -f "$CONFIG_DIR/config.toml" ]; then
         cat << 'EOF' > "$CONFIG_DIR/config.toml"
 [general]
-version = "0.2.2"
+version = "0.2.3"
 config_version = 1
 default_provider = ""
 

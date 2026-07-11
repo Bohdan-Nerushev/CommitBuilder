@@ -35,14 +35,14 @@ CommitBuilder supports installation methods: a quick one-liner (recommended), lo
 
 You can download and execute the installer globally using one of the following commands:
 
-**Latest Development Version (from master):**
+**Latest Development Version (from main branch):**
 ```bash
-curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/master/scripts/install.sh?ref_type=heads" | sudo bash
+curl -fsSL "https://raw.githubusercontent.com/Bohdan-Nerushev/CommitBuilder/main/scripts/install.sh" | sudo bash
 ```
 
-**Specific Release Version (e.g., v0.2.2):**
+**Specific Release Version (e.g., v0.2.3):**
 ```bash
-curl -fsSL "https://gitlab.azubi.server.lan/bnerushev/commit-builder/-/raw/v0.2.2/scripts/install.sh?ref_type=tags" | sudo bash
+curl -fsSL "https://raw.githubusercontent.com/Bohdan-Nerushev/CommitBuilder/v0.2.3/scripts/install.sh" | sudo bash
 ```
 
 ### Option: Local Installation (Poetry)
@@ -51,8 +51,8 @@ Use this approach to run CommitBuilder within an isolated local virtual environm
 
 ```bash
 # 1. Clone the repository
-git clone https://gitlab.example.com/team/commit-builder.git
-cd commit-builder
+git clone https://github.com/Bohdan-Nerushev/CommitBuilder.git
+cd CommitBuilder
 
 # 2. Install all dependencies inside a local virtual environment (.venv)
 poetry install
@@ -319,7 +319,7 @@ Example `config.toml`:
 
 ```toml
 [general]
-version = "0.2.2"
+version = "0.2.3"
 config_version = 1
 default_provider = "gemini"
 
