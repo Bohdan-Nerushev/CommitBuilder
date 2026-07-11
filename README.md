@@ -2,6 +2,14 @@
 
 **CommitBuilder** is an AI-powered CLI tool that generates standardized Git commit names and performs automated code reviews directly from the terminal. It integrates with multiple LLM providers (Google Gemini, OpenAI, Anthropic Claude, and others) via [LiteLLM](https://github.com/BerriAI/litellm), ensuring your commit messages follow Conventional Commit format every time.
 
+<p align="center">
+  <img src="assets/demo.gif" alt="CommitBuilder Demo" width="100%">
+</p>
+
+> [!NOTE]
+> - **Automatic Clipboard Copy**: Once the commit message is generated, the complete command (e.g., `git commit -m "..."`) is automatically copied to your clipboard.
+> - **Pre-Commit Verification**: The additional processing and validation steps shown in the demo GIF are triggered by the local git hooks (e.g., pre-commit hooks) of the repository being demonstrated, not by CommitBuilder itself.
+
 ---
 
 ## Table of Contents
