@@ -126,7 +126,7 @@ init_config() {
     if [ ! -f "$CONFIG_DIR/config.toml" ]; then
         cat << 'EOF' > "$CONFIG_DIR/config.toml"
 [general]
-version = "0.2.3"
+version = "0.2.4"
 config_version = 1
 default_provider = ""
 
