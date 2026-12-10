@@ -1,8 +1,8 @@
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 
-class PromptType(str, Enum):
+class PromptType(StrEnum):
     COMMIT_NAME = "COMMIT_NAME"
     CODE_REVIEW = "CODE_REVIEW"
     CODE_DIFF = "CODE_DIFF"

@@ -33,6 +33,6 @@ def test_cli_main_callback_configures_logging(mocker) -> None:
 
     mock_configure.assert_called_once_with(debug=True)
     mock_bind.assert_called_once()
-    args, kwargs = mock_bind.call_args
+    _args, kwargs = mock_bind.call_args
     assert "correlation_id" in kwargs
 
